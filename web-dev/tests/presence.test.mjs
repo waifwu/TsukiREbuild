@@ -401,16 +401,35 @@ test("desktop presence: Discord's rate limit (5010) keeps the wish and retries a
   other.close();
 });
 
-test("presence route and day: prologue, common until the day-3 split, then the script's own route", () => {
+test("presence route and day: prologue, common until the day-3 split, then the game's route flags", () => {
   const split = 70;   // 03_00_ARC03_5B's place in the script list, which is sorted by name
   assert.equal(routeOf("00_01", 2, split), PROLOGUE);
   assert.equal(routeOf("03_00_ARC03_5B", split, split), COMMON, "the split itself is common");
   // Ciel's day-3 scenes sort after the split, but are played before the route is chosen: no spoiler yet.
-  assert.equal(routeOf("03_01_CIEL03_1", 73, split), COMMON);
-  assert.equal(routeOf("03_01_CIEL03_2_1", 74, split), COMMON);
-  assert.equal(routeOf("03_01_CIEL03_2_3", 75, split), COMMON);
-  assert.equal(routeOf("04_00_ARC04_1", 81, split), ARCUEID);
-  assert.equal(routeOf("05_01_CIEL05_2_2_2", 156, split), CIEL);
+  assert.equal(routeOf("03_01_CIEL03_1", 73, split, null, { F058: 0 }), COMMON);
+  assert.equal(routeOf("03_01_CIEL03_2_1", 74, split, null, { F058: 0 }), COMMON);
+  assert.equal(routeOf("03_01_CIEL03_2_3", 75, split, null, { F058: 0 }), COMMON);
+  // Ciel's route starts before F058 is set: these scenes name it themselves.
+  for (const [name, index] of [["03_01_CIEL03_3_2", 76], ["03_01_CIEL03_3_2B", 77], ["03_01_CIEL03_3_3", 78],
+    ["03_01_CIEL03_3_3B", 79], ["03_01_CIEL03_3_3C", 80], ["04_01_CIEL04_1", 109]]) {
+    assert.equal(routeOf(name, index, split, null, { F058: 0 }), CIEL, `${name} is Ciel's before F058 is set`);
+  }
+  // F058 is the route chosen at the split; F053=2 is the wrong branch that starts at 125.
+  assert.equal(routeOf("04_00_ARC04_1", 81, split, null, { F058: 0, F053: 1 }), ARCUEID);
+  assert.equal(routeOf("05_00_ARC05_3_2", 125, split, null, { F058: 1, F053: 0 }), CIEL);
+  assert.equal(routeOf("05_00_ARC05_3_2", 125, split, null, { F058: 1, F053: 2 }), ARCUEID);
+  assert.equal(routeOf("06_00_ARC06_1_3", 173, split, null, { F058: 1, F053: 1 }), CIEL);
+  assert.equal(routeOf("06_00_ARC06_1_3", 173, split, null, { F058: 1, F053: 2 }), ARCUEID);
+  assert.equal(routeOf("06_00_ARC06_1_3", 173, split, null, { F058: 0, F053: 1 }), ARCUEID);
+  // Ciel-named scenes still belong to Arcueid's route when F058 says so.
+  for (const [name, index] of [["04_01_CIEL04_5_1", 113], ["04_01_CIEL04_6_2", 114],
+    ["05_01_CIEL05_1", 142], ["05_01_CIEL05_1DASH", 146]]) {
+    assert.equal(routeOf(name, index, split, null, { F058: 0, F053: 1 }), ARCUEID, `${name} is Arcueid's under F058=0`);
+  }
+  assert.equal(routeOf("04_00_ARC04_1", 81, split), COMMON, "no flag is not the previous route");
+  assert.equal(routeOf("04_00_ARC04_1", 81, split, null, { F053: 2 }), COMMON, "F053 only counts under F058=1");
+  assert.equal(routeOf("04_01_CIEL04_1B", 110, split, null, { F058: 0 }), ARCUEID, "110 is not part of the exception");
+  assert.equal(routeOf("05_01_CIEL05_2_2_2", 156, split, null, { F058: 1, F053: 0 }), CIEL);
   assert.equal(routeOf("QA_01", 495, split), SENSEI);
   // The offer before a corner and the staff roll name no route: they keep the one last played.
   assert.equal(routeOf("QACALL", 529, split), null, "not the corner until the offer is accepted");
@@ -423,11 +442,13 @@ test("presence route and day: prologue, common until the day-3 split, then the s
   assert.equal(prologue.details, PROLOGUE);
   assert.equal(prologue.state, undefined, "no day in the prologue");
   assert.equal(prologue.assets.small_image, undefined);
-  const arc = activityFor("04_00_ARC04_1", 81, split, 3_600_000, 1_700_000_000_000);
+  const arc = activityFor("04_00_ARC04_1", 81, split, 3_600_000, 1_700_000_000_000, null, { F058: 0 });
   assert.equal(arc.state, "Day 4");
   assert.equal(arc.assets.small_image, "route_arc");
   assert.equal(arc.start, 1_699_996_400, "the start of the whole play time");
   assert.equal(activitySignature(arc), activitySignature({ ...arc, start: 1_600_000_000 }), "the timer is not part of the words");
+  const wrong = activityFor("05_00_ARC05_3_2", 125, split, 0, 1_700_000_000_000, null, { F058: 1, F053: 2 });
+  assert.equal(wrong.details, ARCUEID, "the wrong branch is Arcueid's even under F058=1");
   const offer = activityFor("QACALL", 529, split, 3_600_000, 1_700_000_000_000, ARCUEID);
   assert.equal(offer.details, ARCUEID, "the offer keeps the route just played");
   assert.equal(offer.state, undefined);
@@ -440,7 +461,8 @@ test("presence route: the offer and the staff roll keep the route last played", 
   const storage = store();
   let time = 1_000_000;
   const sent = [];
-  const vm = { running: true, replay: false, script: { name: "04_00_ARC04_1" }, scriptIndex: 81, index: { names: Array(549).fill("x") } };
+  const vm = { running: true, replay: false, script: { name: "04_00_ARC04_1" }, scriptIndex: 81, vars: { F058: 0 },
+    index: { names: Array(549).fill("x") } };
   vm.index.names[70] = "03_00_ARC03_5B";
   const presence = createPresence({
     vm, now: () => time, storage, hidden: () => false, flushMs: 100000,
@@ -457,7 +479,7 @@ test("presence route: the offer and the staff roll keep the route last played", 
   time += 1000;
   presence.tick();
   assert.equal(sent.at(-1).activity.details, SENSEI, "accepting the offer opens the corner");
-  vm.script = { name: "05_01_CIEL05_2_2_2" }; vm.scriptIndex = 156;
+  vm.script = { name: "05_01_CIEL05_2_2_2" }; vm.scriptIndex = 156; vm.vars.F058 = 1;
   time += 1000;
   presence.tick();
   vm.script = { name: "STAFFROLL" }; vm.scriptIndex = 530;
@@ -472,7 +494,8 @@ test("presence play time: story and visible only, menus included, saved every fl
   const storage = store();
   let time = 1_000_000;
   const sent = [];
-  const vm = { running: true, replay: false, script: { name: "04_00_ARC04_1" }, scriptIndex: 81, index: { names: Array(549).fill("x") } };
+  const vm = { running: true, replay: false, script: { name: "04_00_ARC04_1" }, scriptIndex: 81, vars: { F058: 0 },
+    index: { names: Array(549).fill("x") } };
   vm.index.names[70] = "03_00_ARC03_5B";
   let hidden = false;
   const presence = createPresence({

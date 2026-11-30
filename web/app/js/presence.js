@@ -16,6 +16,10 @@ const SPLIT = "03_00_ARC03_5B";                  // the day-3 scene after which 
 const SENSEI = "Ciel-sensei's Corner";
 // Ciel's day-3 scenes that sort (and so are indexed) after the split but are played before the route is chosen.
 const PRE_SPLIT_CIEL = new Set(["03_01_CIEL03_1", "03_01_CIEL03_2_1", "03_01_CIEL03_2_3"]);
+// Ciel's route starts before F058 is set (04_01_CIEL04_1, its first day-4 scene, sets it at op 60): these name
+// Ciel's route themselves, and the flag would still say Arcueid's.
+const CIEL_START = new Set(["03_01_CIEL03_3_2", "03_01_CIEL03_3_2B", "03_01_CIEL03_3_3", "03_01_CIEL03_3_3B",
+  "03_01_CIEL03_3_3C", "04_01_CIEL04_1"]);
 // Scripts that name no route of their own: the offer before a Ciel-sensei corner (QACALL) and the staff roll after an
 // ending. They keep the route last played.
 const CONTINUES = new Set(["QACALL", "STAFFROLL"]);
@@ -35,8 +39,9 @@ export function readPlaytime(storage = globalThis.localStorage) {
 
 // The route a script belongs to. `split` is the index of 03_00_ARC03_5B in the script list (the story's common route
 // runs through it); -1 when the list is not known yet, where the day stands in for it. `previous` is the route last
-// shown, for QACALL and STAFFROLL, which name none of their own.
-export function routeOf(name, index = 0, split = -1, previous = null) {
+// shown, for QACALL and STAFFROLL, which name none of their own. `flags` is the story's variables (vm.vars): F058 is
+// the route chosen at the split, and F053=2 is the wrong branch that starts at 05_00_ARC05_3_2 under F058=1.
+export function routeOf(name, index = 0, split = -1, previous = null, flags = {}) {
   if (!name) return null;
   if (CONTINUES.has(name)) return previous;
   if (/^QA/i.test(name)) return SENSEI;
@@ -48,8 +53,9 @@ export function routeOf(name, index = 0, split = -1, previous = null) {
     if (day === null || day <= 3) return COMMON;
   }
   if (PRE_SPLIT_CIEL.has(name)) return COMMON;
-  if (name.includes("CIEL")) return CIEL;
-  if (name.includes("ARC")) return ARCUEID;
+  if (CIEL_START.has(name)) return CIEL;
+  if (flags?.F058 === 0) return ARCUEID;
+  if (flags?.F058 === 1) return flags?.F053 === 2 ? ARCUEID : CIEL;
   return COMMON;
 }
 
@@ -59,8 +65,8 @@ export function dayOf(name) {
 }
 
 // The activity the app sends. The timer's start is now minus the play time: Discord then shows the whole time, live.
-export function activityFor(name, index, split, playtimeMs, nowMs, previous = null) {
-  const details = routeOf(name, index, split, previous);
+export function activityFor(name, index, split, playtimeMs, nowMs, previous = null, flags = {}) {
+  const details = routeOf(name, index, split, previous, flags);
   if (!details) return null;
   const day = dayOf(name);
   const assets = { large_image: "tsukihime", large_text: "Tsukihime" };
@@ -116,7 +122,7 @@ export function createPresence({
     if (!enabled || hidden() || !vm?.running || vm.replay) { clear(); return; }
     const name = vm.script?.name;
     if (!name) { clear(); return; }
-    const activity = activityFor(name, vm.scriptIndex, splitIndex(), playtimeMs, now(), lastRoute);
+    const activity = activityFor(name, vm.scriptIndex, splitIndex(), playtimeMs, now(), lastRoute, vm.vars);
     if (activity) lastRoute = activity.details;
     const signature = activitySignature(activity);
     if (!force && signature === lastSignature) return;
