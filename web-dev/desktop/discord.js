@@ -10,7 +10,8 @@
 //   - Four writes in a sliding 20 s window, at least a second apart. A clear skips that window and floor (but counts in
 //     the window), and still waits for Discord's own rate-limit pause. The latest wish is the one sent; a wish already
 //     on screen is not sent again (its timer would restart).
-//   - A clear waits only for the write already under way, then goes at once: a late set never lands after a hide.
+//   - A clear is written only on an open pipe, or one already handshaking for a wish (that wish is dropped and the clear
+//     waits for READY). It never opens a pipe or retries; a pipe lost with a clear pending drops the clear.
 //   - A transport error keeps the wish and reconnects; Discord's rate limit (ERROR 5010) keeps it too and waits 20 s;
 //     any other ERROR drops it. An ERROR before READY only leaves that pipe: the search goes on, and the wish stays.
 //     Each distinct message is logged once, with its code (a burst run also logs every reply Discord sends).
@@ -276,44 +277,47 @@ class DiscordPresence {
   // Clear the profile. force: send even if nothing is known to be shown (leaving the game, turning the switch off).
   // The promise is done when the clear is written (or there is nothing to write); a quit can wait on it.
   clear({ force = false } = {}) {
-    // A set still waiting for its answer, or an activity on the profile, may be there still: the clear is owed even
-    // if this pipe is already gone, and a later reconnect writes it.
-    const shown = this.displayed || !!this.writing || this.clearWanted;
+    // A wish this handshake is still looking for can carry the clear: drop the wish, and READY writes the clear.
+    const pending = !!this.desired || !!this.writing?.activity;
+    const riding = this.connecting && (pending || this.clearWanted);
+    const shown = this.displayed || pending || this.clearWanted;
     this.desired = null;
     this.lastSentKey = null;
     this.lastSentStart = null;
     this.forceClear = !!force;
-    this.clearWanted = !!force || shown;
     this.cancelPump();
     if (this.retryTimer) { this.clearTimeout(this.retryTimer); this.retryTimer = null; }
     const done = new Promise((resolve) => this.clearWaiters.push(resolve));
-    if (this.closed) { this.clearWanted = false; this.resolveClear(); return done; }
-    if (!this.ready) {
-      if (this.clearWanted) this.ensureConnection();
-      else this.resolveClear();
+    if (this.closed || (!this.ready && !riding)) {
+      this.discardClear();
       return done;
     }
-    this.pump();
+    this.clearWanted = !!force || shown;
+    if (this.ready) this.pump();
     return done;
   }
 
   // Something still has to be written: the wish, or a clear.
   hasWork() { return !!this.desired || this.clearWanted; }
 
-  // The wish may have been cleared before the pipe was up: nothing to connect for.
+  // The wish may have been cleared before the pipe was up: nothing to connect for. A clear alone never connects.
   ensureConnection() {
-    if (this.closed || this.ready || this.connecting || this.retryTimer || !this.hasWork()) return;
+    if (this.closed || this.ready || this.connecting || this.retryTimer || !this.desired) return;
     this.connecting = true;
     this.scan().catch((error) => this.logOnce(error?.message || String(error))).finally(() => { this.connecting = false; });
   }
 
   async scan() {
     for (const target of this.paths()) {
-      if (this.closed || !this.hasWork()) return;
+      if (this.closed) return;
+      // A clear may ride the handshake that was already under way, but not another pipe after this one has failed.
+      if (!this.desired) { this.discardClear(); return; }
       const conn = await this.tryPath(target);
       if (conn) { this.adopt(conn); return; }
     }
-    if (!this.closed && this.hasWork()) this.scheduleReconnect();
+    if (this.closed) return;
+    if (this.desired) this.scheduleReconnect();
+    else this.discardClear();
   }
 
   tryPath(target) {
@@ -329,7 +333,10 @@ class DiscordPresence {
   }
 
   adopt(conn) {
-    if (this.closed || conn.closed) { if (!this.closed && this.hasWork()) this.scheduleReconnect(); return; }
+    if (this.closed || conn.closed) {
+      if (!this.closed) { if (this.desired) this.scheduleReconnect(); else this.discardClear(); }
+      return;
+    }
     this.conn = conn;
     this.ready = true;
     this.connecting = false;
@@ -348,16 +355,18 @@ class DiscordPresence {
     if (conn !== this.conn) return;
     this.conn = null;
     this.ready = false;
-    // displayed is left alone: the activity may still be on the profile, and a clear that was under way is retried.
+    // displayed is left alone: the activity may still be on the profile. A wish is sent again on the next pipe; a clear
+    // is not, because there is no pipe left to clear through and it must not open one just for that.
     this.lastSentKey = null;
     this.lastSentStart = null;
     if (this.writing) { this.clearTimeout(this.writing.timer); this.writing = null; }
-    if (!this.closed && this.hasWork()) this.scheduleReconnect();
-    else this.resolveClear();
+    if (this.closed) return;
+    if (this.desired) this.scheduleReconnect();
+    else this.discardClear();
   }
 
   scheduleReconnect() {
-    if (this.closed || !this.hasWork() || this.retryTimer) return;
+    if (this.closed || !this.desired || this.retryTimer) return;
     const wait = this.backoff[Math.min(this.backoffIndex, this.backoff.length - 1)];
     this.backoffIndex++;
     const untilRate = Math.max(0, this.ratePauseUntil - this.now());
@@ -500,7 +509,14 @@ class DiscordPresence {
     for (const resolve of waiters) resolve();
   }
 
-  // Closing the app: stop waiting, close the pipe. A clear is sent by clear() before this.
+  // No pipe can take the clear: drop it instead of opening or retrying one just to write it.
+  discardClear() {
+    this.clearWanted = false;
+    this.forceClear = false;
+    this.resolveClear();
+  }
+
+  // Closing the app: stop waiting, close the pipe. A clear is sent by clear() before this when a pipe is open.
   close() {
     this.closed = true;
     this.clearWanted = false;

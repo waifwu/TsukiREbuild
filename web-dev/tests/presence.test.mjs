@@ -294,32 +294,87 @@ test("desktop presence: a rate-limited clear waits for the pause too, instead of
   presence.close();
 });
 
-test("desktop presence: a clear under way when the pipe drops is written by the next pipe", async () => {
+test("desktop presence: a clear with no pipe neither connects nor retries; switching off stops the search", async () => {
+  const time = clock(), sockets = [];
+  const presence = makePresence(time, sockets);
+  const cleared = presence.clear({ force: true });
+  await cleared;
+  assert.equal(sockets.length, 0, "nothing can be shown without a pipe: no pipe is opened to clear it");
+  time.advance(30000);
+  await settle();
+  assert.equal(sockets.length, 0, "and no reconnect is left waiting");
+
+  // An activity started the search, Discord is not there, and a reconnect is waiting.
+  presence.setActivity(wish());
+  assert.equal(sockets.length, 1);
+  sockets[0].destroy();
+  await settle();
+  assert.equal(time.size, 1, "the failed search waits to try again");
+  const off = presence.clear({ force: true });
+  await off;
+  assert.equal(presence.hasWork(), false, "the clear is done, not owed to a pipe it may open");
+  time.advance(30000);
+  await settle();
+  assert.equal(sockets.length, 1, "switching off with Discord closed does not look for it again");
+  presence.close();
+});
+
+test("desktop presence: a clear during a handshake cancels the waiting wish and goes after READY", async () => {
+  const time = clock(), sockets = [];
+  const presence = makePresence(time, sockets);
+  presence.setActivity(wish());
+  const socket = sockets[0];
+  socket.connect();
+  const cleared = presence.clear({ force: true });
+  const again = presence.clear({ force: true });
+  assert.equal(presence.desired, null, "the wish is cancelled");
+  assert.equal(presence.clearWanted, true);
+  assert.equal(sockets.length, 1, "the handshake already under way is the one that carries it");
+  await ready(socket);
+  const commands = socket.commands();
+  assert.equal(commands.length, 1, "the second clear does not send another");
+  assert.equal(commands[0].args.activity, null, "the cancelled wish never goes");
+  await ack(socket, commands[0]);
+  await Promise.all([cleared, again]);
+  assert.equal(presence.hasWork(), false);
+  presence.close();
+});
+
+test("desktop presence: a clear riding a handshake that fails is discarded, not retried", async () => {
+  const time = clock(), sockets = [];
+  const presence = makePresence(time, sockets);
+  presence.setActivity(wish());
+  const first = sockets[0];
+  first.connect();
+  const cleared = presence.clear({ force: true });
+  first.destroy();
+  await settle();
+  await cleared;
+  assert.equal(presence.hasWork(), false);
+  time.advance(30000);
+  await settle();
+  assert.equal(sockets.length, 1, "the failed handshake is not tried again for a clear");
+  presence.close();
+});
+
+test("desktop presence: a clear pending when the pipe drops is discarded, not sent on a new pipe", async () => {
   const time = clock(), sockets = [];
   const presence = makePresence(time, sockets);
   presence.setActivity(wish());
   const first = sockets[0];
   await ready(first);
   await ack(first, first.commands()[0]);
-  presence.clear();   // the clear goes now; its answer is lost with the pipe
+  const cleared = presence.clear();   // the clear goes now; its answer is lost with the pipe
   await settle();
   assert.equal(first.commands().length, 2);
   assert.equal(first.commands()[1].args.activity, null);
   first.destroy();
   await settle();
-  time.advance(5000);
-  await settle();
-  assert.equal(sockets.length, 2, "the clear is still owed: the next pipe is tried");
-  const second = sockets[1];
-  await ready(second);
-  assert.equal(second.commands().length, 1, "the clear goes on the new pipe");
-  assert.equal(second.commands()[0].args.activity, null);
-  await ack(second, second.commands()[0]);
-  second.destroy();
-  await settle();
+  await cleared;
+  assert.equal(presence.hasWork(), false, "the lost clear is not owed to another pipe");
   time.advance(30000);
   await settle();
-  assert.equal(sockets.length, 2, "once written, nothing is left to reconnect for");
+  assert.equal(sockets.length, 1, "no pipe is opened just to clear");
   presence.close();
 });
 
@@ -490,6 +545,68 @@ test("presence route: the offer and the staff roll keep the route last played", 
   presence.setEnabled(false);
 });
 
+test("presence off from launch: boot, settings reset, hide/show, the title and a reload send nothing", () => {
+  const storage = store();
+  let time = 1_000_000, hidden = false;
+  const sent = [];
+  const vm = { running: true, replay: false, script: { name: "04_00_ARC04_1" }, scriptIndex: 81, vars: { F058: 0 },
+    index: { names: Array(549).fill("x") } };
+  vm.index.names[70] = "03_00_ARC03_5B";
+  const presence = createPresence({
+    vm, now: () => time, storage, hidden: () => hidden, flushMs: 100000,
+    send: (activity, force) => { sent.push({ activity, force }); },
+  });
+  // Launch and boot: the app says it has presence, and the kept setting is off.
+  presence.setEnabled(false);
+  presence.tick();
+  // A settings reset: main.js puts every default back, Discord's off among them.
+  presence.setEnabled(false);
+  time += 1000;
+  presence.tick();
+  // The window goes out of sight and comes back.
+  hidden = true;
+  time += 1000;
+  presence.visibility(true);
+  presence.tick();
+  hidden = false;
+  time += 1000;
+  presence.visibility(false);
+  presence.tick();
+  // Back at the title.
+  vm.running = false;
+  time += 1000;
+  presence.tick();
+  // A reload.
+  presence.suspend();
+  assert.deepEqual(sent, [], "with the switch off nothing ever reaches the app");
+  assert.equal(presence.enabled, false);
+});
+
+test("presence suspend: the way out saves the time, and clears only while the switch is on", () => {
+  const storage = store();
+  let time = 1_000_000;
+  const sent = [];
+  const vm = { running: true, replay: false, script: { name: "04_00_ARC04_1" }, scriptIndex: 81, vars: { F058: 0 },
+    index: { names: Array(549).fill("x") } };
+  vm.index.names[70] = "03_00_ARC03_5B";
+  const presence = createPresence({
+    vm, now: () => time, storage, hidden: () => false, flushMs: 100000,
+    send: (activity, force) => { sent.push({ activity, force }); },
+  });
+  presence.setEnabled(false);
+  presence.tick();
+  time += 500;
+  presence.tick();
+  assert.equal(readPlaytime(storage), 0, "nothing is flushed before the way out");
+  presence.suspend();
+  assert.deepEqual(sent, [], "off: the app is not called");
+  assert.equal(readPlaytime(storage), 500, "the time is saved anyway");
+  presence.setEnabled(true);
+  sent.length = 0;
+  presence.suspend();
+  assert.deepEqual(sent, [{ activity: null, force: true }], "on: one forced clear");
+});
+
 test("presence play time: story and visible only, menus included, saved every flush and on the way out", () => {
   const storage = store();
   let time = 1_000_000;
@@ -547,8 +664,9 @@ test("presence play time: story and visible only, menus included, saved every fl
   presence.setEnabled(false);
   assert.equal(sent.at(-1).activity, null);
   assert.equal(sent.at(-1).force, true, "turning the switch off clears at once");
+  const beforeReload = sent.length;
   presence.suspend();
-  assert.equal(sent.at(-1).force, true, "closing the app clears too");
+  assert.equal(sent.length, beforeReload, "a reload with the switch off sends nothing");
   assert.equal(readPlaytime(storage), 2600);
   assert.equal(storage.getItem("tsuki.playtime"), "2600");
 });

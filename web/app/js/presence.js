@@ -161,7 +161,10 @@ export function createPresence({
     refresh();
   };
 
-  const suspend = () => { flush(); clear({ force: true }); };
+  // Leaving the page: save the time (the story may run again with the page kept for Back / Forward), and take the
+  // activity down only if the switch is on. Turning it off has already cleared the profile; with it off nothing here
+  // may reach the app, which would otherwise open Discord's pipe on a reload.
+  const suspend = () => { flush(); if (enabled) clear({ force: true }); };
 
   return {
     tick, setEnabled, visibility, suspend, flush,
