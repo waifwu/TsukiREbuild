@@ -644,6 +644,86 @@ test("presence route: the offer and the staff roll keep the route last played", 
   presence.setEnabled(false);
 });
 
+test("presence cache: unchanged frames skip the activity; a flag, a new script list, a clear or force rebuilds it", () => {
+  const storage = store();
+  let time = 1_000_000, nowCalls = 0;
+  const sent = [];
+  const count = { index: 0 };
+  const scriptNames = (splitAt) => {
+    const names = Array(549).fill("x");
+    names[splitAt] = "03_00_ARC03_5B";
+    const indexOf = names.indexOf;
+    names.indexOf = (value) => { count.index++; return indexOf.call(names, value); };
+    return names;
+  };
+  const vm = { running: true, replay: false, script: { name: "04_00_ARC04_1" }, scriptIndex: 81, vars: { F058: 0 },
+    index: { names: scriptNames(70) } };
+  const presence = createPresence({
+    vm, now: () => { nowCalls++; return time; }, storage, hidden: () => false, flushMs: 100000,
+    send: (activity, force) => { sent.push({ activity, force }); },
+  });
+  presence.setEnabled(true);
+  assert.equal(sent.at(-1).activity.details, ARCUEID);
+  nowCalls = 0;
+  count.index = 0;
+  sent.length = 0;
+  // The frame loop refreshes every frame; nothing changed, so the activity is not even rebuilt (now() is only called
+  // to build one) and the script list is not searched again.
+  for (let i = 0; i < 5; i++) presence.refresh();
+  assert.equal(nowCalls, 0, "an unchanged frame does not rebuild the activity");
+  assert.equal(count.index, 0, "nor search the script list again");
+  assert.equal(sent.length, 0, "nor send anything");
+  // F058 picks the route at the split: a rebuild, one send.
+  vm.vars.F058 = 1;
+  presence.refresh();
+  assert.equal(nowCalls, 1, "a route flag change rebuilds");
+  assert.equal(sent.at(-1).activity.details, CIEL);
+  nowCalls = 0;
+  sent.length = 0;
+  for (let i = 0; i < 3; i++) presence.refresh();
+  assert.equal(nowCalls, 0, "the rebuilt shape is cached for the next frames");
+  // F053=2 is the wrong branch that starts at 125 under F058=1.
+  vm.script = { name: "05_00_ARC05_3_2" }; vm.scriptIndex = 125; vm.vars.F053 = 1;
+  presence.refresh();
+  assert.equal(sent.at(-1).activity.details, CIEL);
+  nowCalls = 0;
+  sent.length = 0;
+  for (let i = 0; i < 3; i++) presence.refresh();
+  assert.equal(nowCalls, 0);
+  vm.vars.F053 = 2;
+  presence.refresh();
+  assert.equal(nowCalls, 1, "F053 changing rebuilds too");
+  assert.equal(sent.at(-1).activity.details, ARCUEID, "and the wrong branch is Arcueid's");
+  // A replaced script list is searched once more; the split's new place changes the route.
+  vm.script = { name: "03_00_ARC03_5B" }; vm.scriptIndex = 70; vm.vars = { F058: 0 };
+  vm.index = { names: scriptNames(60) };
+  count.index = 0;
+  sent.length = 0;
+  presence.refresh();
+  assert.equal(count.index, 1, "a new list is searched");
+  assert.equal(sent.at(-1).activity.details, ARCUEID, "the split moved before this scene");
+  count.index = 0;
+  nowCalls = 0;
+  for (let i = 0; i < 3; i++) presence.refresh();
+  assert.equal(count.index, 0, "the new list is cached by identity");
+  assert.equal(nowCalls, 0);
+  // Going out of sight clears the profile and forgets the shape: back in sight rebuilds and sends again.
+  presence.visibility(true);
+  assert.equal(sent.at(-1).activity, null);
+  nowCalls = 0;
+  sent.length = 0;
+  presence.visibility(false);
+  assert.equal(nowCalls, 1, "a clear invalidates the shape");
+  assert.equal(sent.at(-1).activity.details, ARCUEID);
+  // A forced refresh bypasses the cache, for a switch-on or an explicit rebuild.
+  nowCalls = 0;
+  sent.length = 0;
+  presence.refresh({ force: true });
+  assert.equal(nowCalls, 1, "force rebuilds the unchanged activity");
+  assert.equal(sent.length, 1);
+  presence.setEnabled(false);
+});
+
 test("presence off from launch: boot, settings reset, hide/show, the title and a reload send nothing", () => {
   const storage = store();
   let time = 1_000_000, hidden = false;

@@ -96,6 +96,9 @@ export function createPresence({
   let lastFlush = now();
   let lastSignature = null;
   let lastRoute = null;   // for QACALL and STAFFROLL, which name no route themselves
+  let lastShape = null;   // what the last activity was rebuilt from, for the unchanged frames to skip it
+  let splitNames = null;  // the script list `splitAt` was found in
+  let splitAt = -1;       // 03_00_ARC03_5B's place in that list
 
   const flush = () => {
     const value = Math.max(0, Math.floor(playtimeMs));
@@ -108,6 +111,7 @@ export function createPresence({
   };
 
   const clear = ({ force = false } = {}) => {
+    lastShape = null;
     if (lastSignature === null && !force) return;
     lastSignature = null;
     tell(null, force);
@@ -115,15 +119,28 @@ export function createPresence({
 
   const splitIndex = () => {
     const names = vm?.index?.names;
-    return Array.isArray(names) ? names.indexOf(SPLIT) : -1;
+    if (names !== splitNames) {
+      splitNames = names;
+      splitAt = Array.isArray(names) ? names.indexOf(SPLIT) : -1;
+    }
+    return splitAt;
   };
 
   const refresh = ({ force = false } = {}) => {
     if (!enabled || hidden() || !vm?.running || vm.replay) { clear(); return; }
     const name = vm.script?.name;
     if (!name) { clear(); return; }
-    const activity = activityFor(name, vm.scriptIndex, splitIndex(), playtimeMs, now(), lastRoute, vm.vars);
+    const index = vm.scriptIndex;
+    const split = splitIndex();
+    const previous = lastRoute;
+    const f058 = vm.vars?.F058;
+    const f053 = vm.vars?.F053;
+    if (!force && lastShape && lastShape.name === name && lastShape.index === index && lastShape.split === split &&
+        lastShape.route === previous && lastShape.f058 === f058 && lastShape.f053 === f053) return;
+    const activity = activityFor(name, index, split, playtimeMs, now(), previous, vm.vars);
     if (activity) lastRoute = activity.details;
+    // The shape holds the route after it was rebuilt: a QACALL or STAFFROLL has no new route of its own to churn on.
+    lastShape = { name, index, split, route: lastRoute, f058, f053 };
     const signature = activitySignature(activity);
     if (!force && signature === lastSignature) return;
     lastSignature = signature;
