@@ -156,7 +156,7 @@ test("desktop presence: a pipe that refuses before READY is left, and the next p
   presence.close();
 });
 
-test("desktop presence: a handshake refused by a close frame is logged with its code", async () => {
+test("desktop presence: a handshake refused by a close frame is logged with its code and the next pipe still gets the wish", async () => {
   const time = clock(), sockets = [], log = [];
   const presence = new DiscordPresence({
     now: time.now, setTimeout: time.setTimeout, clearTimeout: time.clearTimeout,
@@ -172,6 +172,105 @@ test("desktop presence: a handshake refused by a close frame is logged with its 
   assert.deepEqual(log, ["Discord closed the pipe (4000): Invalid Client ID"], "a bad application id is not silent");
   assert.notEqual(presence.desired, null, "the wish is kept");
   assert.equal(sockets.length, 2, "the search goes on to the next pipe");
+  await ready(sockets[1]);
+  assert.equal(sockets[1].commands()[0].args.activity.details, "Common Route", "a READY pipe still gets the wish");
+  presence.close();
+});
+
+test("desktop presence: close 4000 or ERROR 4007 with no READY and no rate limit drops the wish and stops", async () => {
+  const cases = [
+    ["close 4000", (socket) => socket.send(OP.CLOSE, { code: 4000, message: "Invalid Client ID" })],
+    ["ERROR 4007", (socket) => socket.send(OP.FRAME, { evt: "ERROR", data: { code: 4007, message: "Invalid Client ID" } })],
+  ];
+  for (const [name, refuse] of cases) {
+    const time = clock(), sockets = [];
+    const presence = new DiscordPresence({
+      now: time.now, setTimeout: time.setTimeout, clearTimeout: time.clearTimeout,
+      connect: () => { const socket = new FakeSocket(); sockets.push(socket); return socket; },
+      paths: () => ["one", "two"], randomUUID: () => "nonce", log: () => {},
+      handshakeMs: 1000, writeMs: 5000,
+    });
+    presence.setActivity(wish());
+    for (let i = 0; i < 2; i++) {
+      const socket = sockets[i];
+      socket.connect();
+      refuse(socket);
+      await settle();
+    }
+    assert.equal(presence.desired, null, `${name}: the wish is dropped`);
+    assert.equal(presence.hasWork(), false, `${name}: nothing is left to write`);
+    time.advance(30000);
+    await settle();
+    assert.equal(sockets.length, 2, `${name}: no pipe is tried again`);
+    presence.close();
+  }
+});
+
+test("desktop presence: close 1000, close 1006 and ERROR 4000 still retry", async () => {
+  const cases = [
+    ["close 1000", (socket) => socket.send(OP.CLOSE, { code: 1000, message: "closed" })],
+    ["close 1006", (socket) => socket.send(OP.CLOSE, { code: 1006, message: "abnormal closure" })],
+    ["ERROR 4000", (socket) => socket.send(OP.FRAME, { evt: "ERROR", data: { code: 4000, message: "Invalid Client ID" } })],
+  ];
+  for (const [name, refuse] of cases) {
+    const time = clock(), sockets = [];
+    const presence = makePresence(time, sockets);
+    presence.setActivity(wish());
+    const first = sockets[0];
+    first.connect();
+    refuse(first);
+    await settle();
+    assert.notEqual(presence.desired, null, `${name}: the wish is kept`);
+    time.advance(5000);
+    await settle();
+    assert.equal(sockets.length, 2, `${name}: the pipe is tried again`);
+    presence.close();
+  }
+});
+
+test("desktop presence: close 4000 beside a rate-limited pipe keeps the wish and waits out the pause", async () => {
+  const time = clock(), sockets = [];
+  const presence = new DiscordPresence({
+    now: time.now, setTimeout: time.setTimeout, clearTimeout: time.clearTimeout,
+    connect: () => { const socket = new FakeSocket(); sockets.push(socket); return socket; },
+    paths: () => ["one", "two"], randomUUID: () => "nonce", log: () => {},
+    handshakeMs: 1000, writeMs: 5000,
+  });
+  presence.setActivity(wish());
+  const first = sockets[0];
+  first.connect();
+  first.send(OP.CLOSE, { code: 4000, message: "Invalid Client ID" });
+  await settle();
+  const second = sockets[1];
+  second.connect();
+  second.send(OP.FRAME, { evt: "ERROR", data: { code: 5010, message: "You are being rate limited" } });
+  await settle();
+  assert.notEqual(presence.desired, null, "a rate-limited pipe keeps the wish");
+  time.advance(19999);
+  await settle();
+  assert.equal(sockets.length, 2, "the rate pause is waited out");
+  time.advance(1);
+  await settle();
+  assert.equal(sockets.length, 3, "then the search starts again");
+  presence.close();
+});
+
+test("desktop presence: after giving up, a later activity starts a new scan", async () => {
+  const time = clock(), sockets = [];
+  const presence = makePresence(time, sockets);
+  presence.setActivity(wish());
+  const first = sockets[0];
+  first.connect();
+  first.send(OP.CLOSE, { code: 4000, message: "Invalid Client ID" });
+  await settle();
+  assert.equal(presence.desired, null);
+  time.advance(30000);
+  await settle();
+  assert.equal(sockets.length, 1, "the first wish is not retried");
+  presence.setActivity(wish(1_700_000_000, "Arcueid Route", "Day 4"));
+  assert.equal(sockets.length, 2, "a new activity searches again");
+  await ready(sockets[1]);
+  assert.equal(sockets[1].commands()[0].args.activity.details, "Arcueid Route");
   presence.close();
 });
 

@@ -14,7 +14,9 @@
 //     waits for READY). It never opens a pipe or retries; a pipe lost with a clear pending drops the clear.
 //   - A transport error keeps the wish and reconnects; Discord's rate limit (ERROR 5010) keeps it too and waits 20 s;
 //     any other ERROR drops it. An ERROR before READY only leaves that pipe: the search goes on, and the wish stays.
-//     Each distinct message is logged once, with its code (a burst run also logs every reply Discord sends).
+//     A close 4000 or ERROR 4007 is the exception: if no pipe reached READY and none was rate limited, the wish is
+//     dropped instead of searched for again. Each distinct message is logged once, with its code (a burst run also
+//     logs every reply Discord sends).
 //   - If Discord is not running, the game does not notice: the pipe is looked for again later, quietly.
 "use strict";
 
@@ -164,7 +166,10 @@ class Connection {
       this.presence.logResponse(op, value);
       if (op === OP.PING) { this.write(OP.PONG, value ?? {}); continue; }
       if (op === OP.CLOSE) {
-        if (value?.code === 4002) this.presence.noteRateLimit();
+        if (!this.ready) {
+          if (Number(value?.code) === 4002) this.presence.noteScanRateLimit();
+          else if (Number(value?.code) === 4000) this.presence.noteGiveUp();
+        } else if (Number(value?.code) === 4002) this.presence.noteRateLimit();
         this.presence.logOnce(describeError(value, "Discord closed the pipe"));
         this.fail(new Error(value?.message || "Discord closed the pipe"));
         return;
@@ -188,7 +193,8 @@ class Connection {
         const data = value.data || value;
         const message = describeError(data, "Discord refused the connection");
         this.presence.logOnce(message);
-        if (this.presence.isRateLimit(data)) this.presence.noteRateLimit();
+        if (this.presence.isRateLimit(data)) this.presence.noteScanRateLimit();
+        else if (Number(data?.code) === 4007) this.presence.noteGiveUp();
         this.fail(new Error(message));
       }
       return;
@@ -247,6 +253,8 @@ class DiscordPresence {
     this.retryTimer = null;
     this.ratePauseUntil = 0;
     this.backoffIndex = 0;
+    this.scanGiveUp = false;        // this search saw a close 4000 or ERROR 4007
+    this.scanRateLimited = false;   // one pipe in this search was rate limited: retry rather than give up
     this.burstLeft = this.burst;
     this.logged = new Set();
     this.clearWaiters = [];
@@ -303,6 +311,8 @@ class DiscordPresence {
   // The wish may have been cleared before the pipe was up: nothing to connect for. A clear alone never connects.
   ensureConnection() {
     if (this.closed || this.ready || this.connecting || this.retryTimer || !this.desired) return;
+    this.scanGiveUp = false;
+    this.scanRateLimited = false;
     this.connecting = true;
     this.scan().catch((error) => this.logOnce(error?.message || String(error))).finally(() => { this.connecting = false; });
   }
@@ -316,6 +326,12 @@ class DiscordPresence {
       if (conn) { this.adopt(conn); return; }
     }
     if (this.closed) return;
+    if (this.scanGiveUp && !this.scanRateLimited) {
+      // Discord was there and refused the client, with no rate limit to wait out: another scan will not help this wish.
+      this.desired = null;
+      this.discardClear();
+      return;
+    }
     if (this.desired) this.scheduleReconnect();
     else this.discardClear();
   }
@@ -340,6 +356,8 @@ class DiscordPresence {
     this.conn = conn;
     this.ready = true;
     this.connecting = false;
+    this.scanGiveUp = false;
+    this.scanRateLimited = false;
     // displayed stays as it was: the profile may still hold what the lost pipe set, until a clear is written.
     this.lastSentKey = null;
     this.lastSentStart = null;
@@ -426,6 +444,8 @@ class DiscordPresence {
   }
 
   noteRateLimit() { this.ratePauseUntil = this.now() + this.ratePauseMs; }
+  noteScanRateLimit() { this.scanRateLimited = true; this.noteRateLimit(); }
+  noteGiveUp() { this.scanGiveUp = true; }
 
   logOnce(message) {
     if (!message || this.logged.has(message)) return;
