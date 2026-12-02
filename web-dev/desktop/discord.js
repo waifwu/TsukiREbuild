@@ -24,7 +24,7 @@ const net = require("node:net");
 const path = require("node:path");
 const { randomUUID: newUUID } = require("node:crypto");
 
-const CLIENT_ID = "1574946759690420235";              // the app's public id (no token, no OAuth)
+const CLIENT_ID = "1577505325786071061";              // the app's public id (no token, no OAuth)
 const OP = { HANDSHAKE: 0, FRAME: 1, CLOSE: 2, PING: 3, PONG: 4 };
 const RATE = { sends: 4, windowMs: 20000, floorMs: 1000 };
 const BACKOFF = [5000, 10000, 20000, 30000];          // reconnect waits, capped at 30 s
