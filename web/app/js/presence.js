@@ -20,6 +20,10 @@ const PRE_SPLIT_CIEL = new Set(["03_01_CIEL03_1", "03_01_CIEL03_2_1", "03_01_CIE
 // Ciel's route themselves, and the flag would still say Arcueid's.
 const CIEL_START = new Set(["03_01_CIEL03_3_2", "03_01_CIEL03_3_2B", "03_01_CIEL03_3_3", "03_01_CIEL03_3_3B",
   "03_01_CIEL03_3_3C", "04_01_CIEL04_1"]);
+// The day-5 scenes Ciel's line plays before the choice at 05_00_ARC05_3, whose "Stay here until nightfall, at least."
+// leaves it for Arcueid's route at 05_00_ARC05_3_2 (which sets F053=2). None of them can follow that branch.
+const BEFORE_NIGHTFALL = new Set(["05_00_ARC05_1", "05_00_ARC05_1B", "05_00_ARC05_1C", "05_00_ARC05_2", "05_00_ARC05_2_2",
+  "05_00_ARC05_3"]);
 // Scripts that name no route of their own: the offer before a Ciel-sensei corner (QACALL) and the staff roll after an
 // ending. They keep the route last played.
 const CONTINUES = new Set(["QACALL", "STAFFROLL"]);
@@ -40,7 +44,9 @@ export function readPlaytime(storage = globalThis.localStorage) {
 // The route a script belongs to. `split` is the index of 03_00_ARC03_5B in the script list (the story's common route
 // runs through it); -1 when the list is not known yet, where the day stands in for it. `previous` is the route last
 // shown, for QACALL and STAFFROLL, which name none of their own. `flags` is the story's variables (vm.vars): F058 is
-// the route chosen at the split, and F053=2 is the wrong branch that starts at 05_00_ARC05_3_2 under F058=1.
+// the route chosen at the split, and F053=2 is the wrong branch that starts at 05_00_ARC05_3_2 under F058=1. A variable
+// that was never set reads as 0, as the engine reads it (vm.getVar): a rewind from the flowchart keeps only the
+// variables that are not 0, so on Arcueid's route it leaves F058 out.
 export function routeOf(name, index = 0, split = -1, previous = null, flags = {}) {
   if (!name) return null;
   if (CONTINUES.has(name)) return previous;
@@ -54,9 +60,18 @@ export function routeOf(name, index = 0, split = -1, previous = null, flags = {}
   }
   if (PRE_SPLIT_CIEL.has(name)) return COMMON;
   if (CIEL_START.has(name)) return CIEL;
-  if (flags?.F058 === 0) return ARCUEID;
-  if (flags?.F058 === 1) return flags?.F053 === 2 ? ARCUEID : CIEL;
-  return COMMON;
+  if ((Number(flags?.F058) || 0) !== 1) return ARCUEID;
+  return onNightBranch(name, flags) ? ARCUEID : CIEL;
+}
+
+// Under F058=1, whether the story is on the branch Ciel's line leaves by at 05_00_ARC05_3. The game itself goes by F053
+// from day 6 (06_00_ARC06_1_3 and 06_00_ARC06_3_2 go on to Ciel's scenes only when it is 1). A rewind from the flowchart
+// keeps F053, though, so it can still be 2 back on Ciel's line before that choice: on day 4, in BEFORE_NIGHTFALL and in
+// Ciel's own scenes, until 05_01_CIEL05_1B sets it to 1. The branch never plays any of those.
+function onNightBranch(name, flags) {
+  if ((Number(flags?.F053) || 0) !== 2 || name.includes("CIEL")) return false;
+  const day = dayOf(name);
+  return day > 5 || (day === 5 && !BEFORE_NIGHTFALL.has(name));
 }
 
 export function dayOf(name) {

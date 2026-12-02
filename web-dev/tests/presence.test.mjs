@@ -580,8 +580,19 @@ test("presence route and day: prologue, common until the day-3 split, then the g
     ["05_01_CIEL05_1", 142], ["05_01_CIEL05_1DASH", 146]]) {
     assert.equal(routeOf(name, index, split, null, { F058: 0, F053: 1 }), ARCUEID, `${name} is Arcueid's under F058=0`);
   }
-  assert.equal(routeOf("04_00_ARC04_1", 81, split), COMMON, "no flag is not the previous route");
-  assert.equal(routeOf("04_00_ARC04_1", 81, split, null, { F053: 2 }), COMMON, "F053 only counts under F058=1");
+  // A flag never set reads as 0, as vm.getVar reads it: a flowchart rewind keeps only the variables that are not 0, so
+  // on Arcueid's route (or back before Ciel's route starts) it leaves F058 out.
+  assert.equal(routeOf("04_00_ARC04_1", 81, split), ARCUEID, "a missing F058 is 0, not the previous route");
+  assert.equal(routeOf("06_00_ARC06_1", 169, split, null, { F053: 2 }), ARCUEID, "F053 only counts under F058=1");
+  // A rewind also keeps F053, so F053=2 can be left over back on Ciel's line before the nightfall choice: it is the
+  // branch only on scenes the branch plays (from day 5, not BEFORE_NIGHTFALL, not Ciel's own).
+  for (const [name, index] of [["04_00_ARC04_3", 88], ["05_00_ARC05_3", 123], ["05_01_CIEL05_1", 142],
+    ["05_01_CIEL05_1DASH", 146], ["06_01_CIEL06_1", 183]]) {
+    assert.equal(routeOf(name, index, split, null, { F058: 1, F053: 2 }), CIEL, `${name} is Ciel's with a left-over F053=2`);
+  }
+  for (const [name, index] of [["05_00_ARC05INTERLUDE", 115], ["05_00_ARC05_10", 117], ["06_00_ARC06_1", 169]]) {
+    assert.equal(routeOf(name, index, split, null, { F058: 1, F053: 2 }), ARCUEID, `${name} is on the nightfall branch`);
+  }
   assert.equal(routeOf("04_01_CIEL04_1B", 110, split, null, { F058: 0 }), ARCUEID, "110 is not part of the exception");
   assert.equal(routeOf("05_01_CIEL05_2_2_2", 156, split, null, { F058: 1, F053: 0 }), CIEL);
   assert.equal(routeOf("QA_01", 495, split), SENSEI);
