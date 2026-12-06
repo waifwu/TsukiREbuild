@@ -20,7 +20,7 @@ import { SECTIONS, TOUCH_INTRO, blockEl } from "./welcome.js";
 import { ENGLISH, LANG, UILANG, asset, chooseEnglish, chooseLang } from "./lang.js";
 import { LANGUAGE_TABLE, downloadNoteOf, gatedOf, platesOf, rowsOf, startLinesOf } from "./languages.js";
 import { tr, trBlock, localize } from "./sitewords.js";
-import { FILE_NAME, NOTE, dropBase, exportSaves, hasImported, importSaves, keepBase, loadBase, loadedData, readSaves, removeImported } from "./savefile.js";
+import { FILE_NAME, NOTE, dropBase, exportFile, hasImported, importFile, keepBase, loadBase, loadedData, readSaves, removeFile } from "./savefile.js";
 import { GAME } from "./gamesave.js";
 import { fullSaveFile } from "./fullsave.js";
 import { arcSaveFile } from "./arcsave.js";
@@ -124,6 +124,8 @@ export function tintPlate({ hue, turn = 0.3, sat = 1, scale = 1, light = 0.5, pu
     }
   };
 }
+// Export's row on SAVE DATA: what the file holds, and that the saves in it are this site's and its apps' to read.
+const EXPORT_ROW = "Saves the settings and progress shown above as savedata000: the flowchart, the gallery, what has been read. The saves made here go in it too, for this site and its apps to load; the Switch game does not show them, and drops them from the file when it saves.";
 const SITE_TABS = [
   { plate: "ABOUT", sections: ABOUT_SECTIONS },
   { plate: "DOWNLOAD", sections: [
@@ -172,9 +174,9 @@ const SITE_TABS = [
     ["data"],
     ["saves"],
     ["rows", [
-      ["Export", "Saves the settings and progress shown above as savedata000: the flowchart, the gallery, what has been read. The saves made here are not in it; they stay here."],
-      ["Import", "Loads the settings and progress of a savedata000 here, not its saves: the save list keeps the saves made here. Your own settings and progress are put aside, not lost."],
-      ["Remove", "Takes the imported file, the 100% save or the Ciel route save out again, and your own settings and progress are back as they were. The saves you make here are yours throughout."],
+      ["Export", EXPORT_ROW],
+      ["Import", "Loads the settings and progress of a savedata000 here, and the saves in a file exported from this site or its apps. A Switch game's own saves are not loaded. Your own settings and progress are put aside, not lost, and your saves with them when the file brings saves."],
+      ["Remove", "Takes the imported file, the 100% save or the Ciel route save out again, and your own settings, progress and saves are back as they were."],
       ["100% save", "Loads a finished game's progress, with everything open. It warns and asks first; your own progress is put aside, and your settings stay."],
       ["Ciel route", "Loads a save in which Arcueid's route has been played to its end, which is what opens Ciel's route. It asks first; your own progress is put aside, and your settings stay."],
     ]],
@@ -197,14 +199,14 @@ const APP_TABS = [
   { plate: "ABOUT", sections: SITE_TABS[0].sections.map((s, n) => (n ? s : { head: s.head, blocks: s.blocks.filter((b) => b[0] !== "note" && b[0] !== "media") })) },
   { plate: "SAVE DATA", sections: [{ head: "Your save data", blocks: [
     "Saves, settings and progress are kept in this app, apart from the website's: removing the app, or clearing its data, removes them, and another device starts with none.",
-    "Export and Import use the Nintendo Switch game's own save format, the file savedata000: the original game reads what Export writes, and the Switch game's progress can be loaded here. The website's SAVE DATA page reads and writes the same file, so progress goes between the two that way.",
+    "Export and Import use the Nintendo Switch game's own save format, the file savedata000: the original game reads what Export writes, and the Switch game's progress can be loaded here. The website's SAVE DATA page reads and writes the same file, so progress and saves go between the two that way.",
     ...SITE_TABS[2].sections[0].blocks.slice(2),
   ] }] },
   LANGUAGE_TAB,
   EXTRAS_TAB,
   { plate: "PLAY", sections: [
     { head: "Play", blocks: [
-      "Everything the game plays is inside this app: no connection is needed, and nothing is fetched while you play. Saves, settings and progress are kept in the app; SAVE DATA saves the settings and progress as a file.",
+      "Everything the game plays is inside this app: no connection is needed, and nothing is fetched while you play. Saves, settings and progress are kept in the app; SAVE DATA saves them as a file.",
       ["langnow"],
       ["press"],
     ] },
@@ -291,9 +293,10 @@ const REOPEN = "tsuki.home.tab";   // (kept for one reload: the page a change of
 const STARTS = startLinesOf();
 export const LANG_NOW = { en: STARTS.en, aniplex: "The game starts in English: Aniplex's official translation.", ...STARTS, change: "LANGUAGE changes it." };
 // Export, Import and Remove, on SAVE DATA's page (savefile.js): three of the panel's plates under the list of what the browser holds now. The file is the
-// Nintendo Switch game's own save, savedata000 (gamesave.js), so a save goes between the game and this page both ways. Import loads such a file's settings
-// and progress over the browser's own, which are put aside; Remove takes the file out again, after a question in the game's Yes / No window, and the
-// browser's own are back. Both load the page again, back on SAVE DATA.
+// Nintendo Switch game's own save, savedata000 (gamesave.js), so settings and progress go between the game and this page both ways; the saves made here
+// ride in it too, for this page and the apps to read back (the game's own saves and the port's are not each other's). Import loads such a file's settings
+// and progress over the browser's own, which are put aside, and its saves in the list's place where it carries any; Remove takes the file out again,
+// after a question in the game's Yes / No window, and the browser's own are back. Both load the page again, back on SAVE DATA.
 export const SAVE_PLATES = [{ act: "export", plate: "EXPORT SAVES" }, { act: "import", plate: "IMPORT SAVES" }, { act: "remove", plate: "REMOVE DATA" }];
 // The 100% save's plate, next to REMOVE DATA: the same plate made `wider` than the others, for its longer words. Its warning is the question it asks
 // when pressed (SAVE_TEXT.askFull).
@@ -317,9 +320,14 @@ export const SAVE_TEXT_EN = {
   askCiel: "Loads a save with Arcueid's route finished,\nwhich opens Ciel's route.\nLoad it?",
   cielLoaded: "Loaded the Ciel route save. Ciel's route branches off on day 3 of a new game.",
   none: `Nothing to export yet: the game has not been played in this ${HERE}.`,
-  exported: (name) => `Saved as ${name}.`,
+  // saves: how many of the saves made here went into the file, of: of how many (fewer where a loaded file's own saves leave no room: gamesave.js CARRY)
+  exported: (name, saves = 0, of = 0) => (saves < of ? `Saved as ${name}, with ${saves} of your ${of} saves: the loaded file's own saves leave no room for the rest.`
+    : saves === 1 ? `Saved as ${name}, with your save.` : saves ? `Saved as ${name}, with your ${saves} saves.` : `Saved as ${name}.`),
   unsaved: "The file could not be saved there.",
-  loaded: (name) => `Loaded ${name}.`,   // (what it holds is in the list above the plates)
+  // (what it holds is in the list above the plates) saves: how many of the file's saves are in the list now
+  loaded: (name, saves = 0) => (saves === 1 ? `Loaded ${name}, with its save.` : saves ? `Loaded ${name}, with its ${saves} saves.` : `Loaded ${name}.`),
+  // the file carries saves, and the browser's own list could not be put aside for them (no database): it stays
+  loadedKept: (name) => `Loaded ${name}. Its saves were not loaded: this ${HERE} could not put your own aside, so they stay.`,
 };
 export const SAVE_TEXT = localize(SAVE_TEXT_EN);
 // The line under the logo before a plate is chosen.
@@ -401,14 +409,15 @@ export async function openHome(ui, { started = null } = {}) {
       if (leaving) return;
       ui.audio.start();
       ui.sound(1);
-      let file = null;
-      try { file = exportSaves(localStorage, hasImported() ? await loadBase() : null, (ui.vm || globalThis.vm)?.gallery?.seen || null); } catch { /* storage refused: nothing to export */ }
-      if (!file) { say(SAVE_TEXT.none, true); return; }
+      let out = null;
+      try { out = await exportFile(localStorage, hasImported() ? await loadBase() : null, (ui.vm || globalThis.vm)?.gallery?.seen || null); } catch { /* storage refused: nothing to export */ }
+      if (!out) { say(SAVE_TEXT.none, true); return; }
+      const { file, saves, of } = out;
       if (HOST) {
         // in the app there is no browser to take a download: the app asks where the file is to go and writes it there (apphost.js saveFile)
         try {
           const kept = await HOST.call("saveFile", { name: FILE_NAME, data: toBase64(file) });
-          if (kept.saved) say(SAVE_TEXT.exported(kept.name || FILE_NAME));
+          if (kept.saved) say(SAVE_TEXT.exported(kept.name || FILE_NAME, saves, of));
         } catch { say(SAVE_TEXT.unsaved, true); }
         return;
       }
@@ -418,13 +427,17 @@ export async function openHome(ui, { started = null } = {}) {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(href), 60000);
-      say(SAVE_TEXT.exported(FILE_NAME));
+      say(SAVE_TEXT.exported(FILE_NAME, saves, of));
     };
     // The file's parts in the browser's place and the file itself kept, then the page again: everything the game read when it loaded is read anew,
     // and the page comes back here.
-    const load = async (sys, bytes, { note = SAVE_TEXT.loaded(FILE_NAME), ...how } = {}) => {
-      try { importSaves(sys, localStorage, how); } catch (e) { say(e.message, true); return; }
+    // (its saves too, where it carries any: savefile.js importFile; the note then says how many, or that they could not be loaded)
+    const load = async (sys, bytes, { note = null, ...how } = {}) => {
+      if (leaving) return;
       leaving = true;
+      let got;
+      try { got = await importFile(sys, bytes, localStorage, how); } catch (e) { leaving = false; say(e.message, true); return; }
+      note ??= got.kept ? SAVE_TEXT.loaded(FILE_NAME, got.saves) : SAVE_TEXT.loadedKept(FILE_NAME);
       ui.sound(6);
       try { sessionStorage.setItem(NOTE, note); } catch { /* it opens on its first page */ }
       await keepBase(bytes);
@@ -457,8 +470,9 @@ export async function openHome(ui, { started = null } = {}) {
       if (!hasImported()) { say(SAVE_TEXT.nothing, true); return; }
       ui.dialog(SAVE_TEXT.askRemove, async (back) => {
         back();
-        try { if (!removeImported()) return; } catch (e) { say(e.message, true); return; }
+        if (leaving) return;
         leaving = true;
+        try { if (!(await removeFile())) { leaving = false; return; } } catch (e) { leaving = false; say(e.message, true); return; }
         ui.sound(6);
         try { sessionStorage.setItem(NOTE, SAVE_TEXT.removed); } catch { /* it opens on its first page */ }
         await dropBase();
