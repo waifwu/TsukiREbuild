@@ -1,7 +1,7 @@
 // sitewords-table.js - the opening page's words in Japanese (SITE_JA), Chinese (SITE_ZH) and Portuguese (SITE_PT), by their English; SAME lists the
 // ones shown as they are in every language (paths, commands, names). sitewords.js looks them up; web-dev/tests/sitewords.test.mjs checks that every
 // string the page can show is in all three or in SAME. Chinese is simplified, as the Chinese patch is; Portuguese is Brazil's, as HanabiWorks' is.
-export const SAME = new Set(["ENGLISH", "web/app", "web/server.py", "web-dev/tools", "web-dev/tests", "web-dev/audit", "web-dev/android", "web-dev/desktop", "github.com/waifwu/TsukiREbuild", "fatecafe.com", "hanabiworks.github.io/tsukihime", "livingflcl.evanotend.com", "tsukihimates.com", "PORTUGUÊS", "ESPAÑOL", "/?script=00_02", "/?script=89", "/?script=04_00_ARC04_4_1&pc=500", "/?script=04_00_ARC04_3&label=LBL_008", "&mute", "TT_TsukuMin-D", "ja/TT_TsukuMin-D.ttf", "TT_TsukuGo-D", "ja2/TT_TsukuGo-D.ttf", "FOT-SeuratPro-M", "ja3/FOT-SeuratPro-M.otf", "exfont_nx01", "web-dev/tools/dev_server.py", "web-dev/tools/check_assets.py", "Windows", "Android", "Tsukihime-win-x64.zip  ·  2.9 GB", "Tsukihime.apk  ·  2.8 GB", "Chrome", "Edge", "Firefox", "Brave", "Melty Blood Re·ACT"]);
+export const SAME = new Set(["ENGLISH", "web/app", "web/server.py", "web-dev/tools", "web-dev/tests", "web-dev/audit", "web-dev/android", "web-dev/desktop", "github.com/waifwu/TsukiREbuild", "fatecafe.com", "hanabiworks.github.io/tsukihime", "livingflcl.evanotend.com", "tsukihimates.com", "PORTUGUÊS", "ESPAÑOL", "/?script=00_02", "/?script=89", "/?script=04_00_ARC04_4_1&pc=500", "/?script=04_00_ARC04_3&label=LBL_008", "&mute", "TT_TsukuMin-D", "ja/TT_TsukuMin-D.ttf", "TT_TsukuGo-D", "ja2/TT_TsukuGo-D.ttf", "FOT-SeuratPro-M", "ja3/FOT-SeuratPro-M.otf", "exfont_nx01", "web-dev/tools/dev_server.py", "web-dev/tools/check_assets.py", "Windows", "Android", "Tsukihime-win-x64.zip  ·  2.9 GB", "Tsukihime.apk  ·  2.8 GB", "Chrome", "Edge", "Firefox", "Brave", "Melty Blood Re·ACT", "Melty Blood Act Cadenza Ver.B"]);
 export const SITE_JA = {
   "The Tsukihimates fan translation, or Aniplex's official one.": "Tsukihimates のファン翻訳、または Aniplex の公式翻訳。",
   "The original game's text.": "元のゲームのテキスト。",
@@ -183,6 +183,9 @@ export const SITE_JA = {
   "The fighting game of Tsukihime's world, played in the browser.": "『月姫』の世界の対戦格闘ゲーム。ブラウザーで遊べます。",
   "Made by French-Bread (then Watanabe Seisakujo) with TYPE-MOON; Re·ACT, from 2004, is its update, with more fighters.": "フランスパン（当時は渡辺製作所）とTYPE-MOONによる作品。2004年の『Re·ACT』は、キャラクターを増やしたアップデート版です。",
   "Played with a keyboard, a controller or the on-screen pad, by one player or two.": "キーボード、コントローラー、画面上のパッドで、一人でも二人でも遊べます。",
+  "Melty Blood's arcade version, played in the browser.": "『Melty Blood』のアーケード版。ブラウザーで遊べます。",
+  "Act Cadenza, made with Ecole Software, came to arcades in 2005; Ver.B, its update, came to Windows in 2007.": "エコールソフトウェアと共に制作され、2005年にアーケードで稼働した『Act Cadenza』。アップデート版の『Ver.B』は、2007年にWindowsでも発売されました。",
+  "Played with a keyboard, a controller, the on-screen pad or phones as controllers, by one player or two. The site has a guide to the basics and a music player.": "キーボード、コントローラー、画面上のパッド、またはスマートフォンをコントローラーにして、一人でも二人でも遊べます。サイトには基本操作のガイドと音楽プレーヤーがあります。",
   "PLAY ONLINE": "プレイ",
   "Play in the browser": "ブラウザーで遊ぶ",
   "Plays in Chrome or Firefox, on a computer, phone or tablet. Saves and progress stay in this browser.": "パソコン、スマートフォン、タブレットの Chrome または Firefox で遊べます。セーブと進行状況はこのブラウザーに残ります。",
@@ -454,6 +457,9 @@ export const SITE_ZH = {
   "The fighting game of Tsukihime's world, played in the browser.": "以《月姬》世界为舞台的格斗游戏，在浏览器中游玩。",
   "Made by French-Bread (then Watanabe Seisakujo) with TYPE-MOON; Re·ACT, from 2004, is its update, with more fighters.": "由French-Bread（当时名为渡边制作所）与TYPE-MOON制作；2004年的Re·ACT是增加了角色的更新版。",
   "Played with a keyboard, a controller or the on-screen pad, by one player or two.": "可用键盘、手柄或屏幕上的按键游玩，单人或双人皆可。",
+  "Melty Blood's arcade version, played in the browser.": "《Melty Blood》的街机版，在浏览器中游玩。",
+  "Act Cadenza, made with Ecole Software, came to arcades in 2005; Ver.B, its update, came to Windows in 2007.": "Act Cadenza与Ecole Software共同制作，2005年登陆街机；其更新版Ver.B于2007年推出Windows版。",
+  "Played with a keyboard, a controller, the on-screen pad or phones as controllers, by one player or two. The site has a guide to the basics and a music player.": "可用键盘、手柄、屏幕上的按键或以手机作为手柄游玩，单人或双人皆可。网站上有基本操作指南和音乐播放器。",
   "PLAY ONLINE": "在线游玩",
   "Play in the browser": "在浏览器中游玩",
   "Plays in Chrome or Firefox, on a computer, phone or tablet. Saves and progress stay in this browser.": "可在电脑、手机或平板上的 Chrome 或 Firefox 中游玩。存档和进度保存在这个浏览器中。",
@@ -726,6 +732,9 @@ export const SITE_PT = {
   "The fighting game of Tsukihime's world, played in the browser.": "O jogo de luta do mundo de Tsukihime, para jogar no navegador.",
   "Made by French-Bread (then Watanabe Seisakujo) with TYPE-MOON; Re·ACT, from 2004, is its update, with more fighters.": "Feito pela French-Bread (então Watanabe Seisakujo) com a TYPE-MOON; Re·ACT, de 2004, é a versão atualizada, com mais lutadores.",
   "Played with a keyboard, a controller or the on-screen pad, by one player or two.": "Jogue com teclado, controle ou o controle na tela, sozinho ou em dois jogadores.",
+  "Melty Blood's arcade version, played in the browser.": "A versão de arcade de Melty Blood, para jogar no navegador.",
+  "Act Cadenza, made with Ecole Software, came to arcades in 2005; Ver.B, its update, came to Windows in 2007.": "Act Cadenza, feito com a Ecole Software, chegou aos arcades em 2005; Ver.B, a sua atualização, chegou ao Windows em 2007.",
+  "Played with a keyboard, a controller, the on-screen pad or phones as controllers, by one player or two. The site has a guide to the basics and a music player.": "Jogue com teclado, controle, o controle na tela ou celulares como controles, sozinho ou em dois jogadores. O site tem um guia do básico e um player de música.",
   "PLAY ONLINE": "JOGAR ONLINE",
   "Play in the browser": "Jogue no navegador",
   "Plays in Chrome or Firefox, on a computer, phone or tablet. Saves and progress stay in this browser.": "Roda no Chrome ou no Firefox, no computador, celular ou tablet. Saves e progresso ficam neste navegador.",

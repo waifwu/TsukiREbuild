@@ -47,7 +47,7 @@ test("the apps open on the opening page: ABOUT, SAVE DATA, LANGUAGE, EXTRAS and 
   const all = app.flatMap(kinds);
   assert.deepEqual(all.filter((k) => k === "lang"), ["lang"], "the language plates, once");
   assert.ok(!all.includes("gpu"), "no notice about a browser's graphics setting");
-  assert.deepEqual(all.filter((k) => k === "extra"), ["extra", "extra"], "EXTRAS' two plates (the user, 2026-12-01: \"Add this extras tab to android and desktop\")");
+  assert.deepEqual(all.filter((k) => k === "extra"), ["extra", "extra", "extra"], "EXTRAS' three plates (the user, 2026-12-01: \"Add this extras tab to android and desktop\"; the third 2026-12-05)");
   assert.equal(app[3], site[4], "EXTRAS: the same tab as the site's");
   assert.ok(!JSON.stringify(app).includes(".apk") && !JSON.stringify(app).includes("Tsukihime-win-x64.zip"), "no downloads");
   // ABOUT: the site's, but for the notice of which browsers the site works in (the source's section in it, as on the site)

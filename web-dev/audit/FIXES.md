@@ -2434,3 +2434,19 @@ beside the top row's (the flash blooms gold and red as the blue does); frame by 
 row; each plate opens its site in a new tab with no opener; touch (844 x 390 and upright 390 x 844): three plates over three; the page served as the Android app's address
 (appassets.androidplatform.net, touch, 844 x 390): five plates in one row from x 51 to 1539; as the desktop app's (tsukihime.desktop): five in a row; ja, zh,
 ru, pt pages and the opening line. Tests: 846, 843 pass, 3 skipped.
+
+**2026-12-03** (the user: "make this tsukihime into tsukihime(2001) and add a link", then "tsukihime was 2000"): Kagetsu Tohya's second line
+names the original game "Tsukihime (2000)", those words a link to https://www.readtsukihi.me/ (a new block, `["linked", text, address]`, the
+link between `[[` and `]]` in each language's entry; style.css `.hm-inline`). Pushed 288f2478.
+
+**2026-12-05** (the user: "add https://cadenza.arcueid.date/ in extras section"): a third section, Melty Blood Act Cadenza Ver.B, after
+Re·ACT, with its own PLAY ONLINE plate (`EXTRA_PLATES[2]`, `["extra", 2]`) and no address under it. Its colour is that site's own blue
+(#3b82ff, game.css `--mb-glow`): the title #6aa2ff with that blue the middle glow (`.hm-cadenza`), the plate tinted to hue 218 and made
+opaque as the other two are, so it is a deep blue beside the panel's pale clear plates. Three lines: what it is; Act Cadenza in arcades in
+2005, made with Ecole Software, and Ver.B on Windows in 2007 (the only two dates the sources agree on: Ver.B's own arcade date is given
+differently, so it has none); how it is played (keyboard, controller, on-screen pad, phones as controllers, one player or two) and what the
+site has (a guide to the basics, a music player), as that site's own README lists them. Words in ja, zh, pt and ru; the game's name stays
+as it is in each (`SAME`). Every letter of the Chinese lines was read against the cut faces' own tables (zh/fonts/TsukuMin.woff2 and
+TsukuGo.woff2), not against zh's text: all there, no font rebuilt.
+**Checked:** Chromium 1920 x 1080 in en, ja, zh, pt and ru: three sections, each title in its colour, the third plate at rest and under the
+pointer beside the top row's; the title on one line at the touch layer's size; no page errors.

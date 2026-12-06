@@ -1,6 +1,6 @@
 // home.js - the page the game opens on: six tabs on the game's own panel, ABOUT (what this project is and how it was made, welcome.js, and where its source
 // is), DOWNLOAD (the game as an app: Windows and Android to download, macOS and Linux to build), SAVE DATA (the browser's saves to and from the game's own
-// save file, savefile.js), LANGUAGE (the game's language, and English's two translations), EXTRAS (two more games' sites, EXTRA_PLATES) and PLAY ONLINE, whose PRESS ANY BUTTON starts the game; that
+// save file, savefile.js), LANGUAGE (the game's language, and English's two translations), EXTRAS (three more games' sites, EXTRA_PLATES) and PLAY ONLINE, whose PRESS ANY BUTTON starts the game; that
 // press is also the click a browser wants before it plays sound. Its words are in the language the game is in (lang.js UILANG): English, or Japanese or
 // Chinese from sitewords.js, where the English below is looked up as it is drawn.
 // Built as the quick bar is (ui.js buildPanel), from the game's art: the mode panel's strip with its plates relettered (six on the site, four in the
@@ -68,17 +68,18 @@ const ABOUT_SECTIONS = SECTIONS.map(({ head, blocks }) => ({ head, blocks }));
 ABOUT_SECTIONS.splice(1, 0, SOURCE);
 // LANGUAGE: the three plates, and English's two translations under them while the game is in English (langBlock).
 const LANGUAGE_TAB = { plate: "LANGUAGE", sections: [{ head: "Language", blocks: [["lang"]] }] };
-// EXTRAS (the user, 2026-12-01), before PLAY ONLINE, and in the apps before PLAY ("Add this extras tab to android and desktop"): two more games of the same world, each on a site of its own. A section a game:
-// its title in the game's colour, with the glow the page's titles have in theirs (`cls`, style.css .hm-kagetsu / .hm-melty), what it is, one of the
+// EXTRAS (the user, 2026-12-01), before PLAY ONLINE, and in the apps before PLAY ("Add this extras tab to android and desktop"): more games of the same world (three since 2026-12-05, the user: "add https://cadenza.arcueid.date/ in extras section"), each on a site of its own. A section a game:
+// its title in the game's colour, with the glow the page's titles have in theirs (`cls`, style.css .hm-kagetsu / .hm-melty / .hm-cadenza), what it is, one of the
 // panel's plates saying PLAY ONLINE that opens it (["extra", n]; no address under it: the user, "no need for those links when buttons do the
 // same"). The plate is the panel's own, as the top row's, in the game's colour in place of the panel's blue (tint, tintPlate): Kagetsu Tohya's
-// gold (#f4cf7c) and Melty Blood Re·ACT's red (#ff2a46), from those sites' own styles. (What each line says of its site is what that site has: Kagetsu's downloads, flowchart, guide and music player; Melty's two
-// players, controller and on-screen pad. Nothing of either story: the user, 2026-12-01, "youre giving spoilers".)
+// gold (#f4cf7c), Melty Blood Re·ACT's red (#ff2a46) and Act Cadenza's blue (#3b82ff, deeper than the panel's and not clear as it is), from those sites' own styles. (What each line says of its site is what that site has: Kagetsu's downloads, flowchart, guide and music player; Melty's two
+// players, controller and on-screen pad; Cadenza's those, its phones as controllers, guide and music player. Its years are the arcade game's (2005) and Ver.B's Windows release's (2007; Ver.B's own arcade date is given differently by different sources, so it has none). Nothing of any story: the user, 2026-12-01, "youre giving spoilers".)
 // The one address among the words (the user, 2026-12-03: "make this tsukihime into tsukihime(2001) and add a link", then "tsukihime was 2000"):
 // the original game, named with its year, is a link to a site where it is read (["linked", words, address]: the words between [[ and ]] are the link).
 export const EXTRA_PLATES = [
   { plate: "PLAY ONLINE", name: "Kagetsu Tohya", href: "https://kagetsu.pages.dev/", wider: 0, tint: { hue: 40, turn: 0.3, sat: 1, scale: 0.85, opaque: 1.6 } },
   { plate: "PLAY ONLINE", name: "Melty Blood Re·ACT", href: "https://meltyreact.pages.dev/", wider: 0, tint: { hue: 352, turn: 0.15, sat: 1.1, scale: 0.75, opaque: 1.6 } },
+  { plate: "PLAY ONLINE", name: "Melty Blood Act Cadenza Ver.B", href: "https://cadenza.arcueid.date/", wider: 0, tint: { hue: 218, turn: 0.3, sat: 1.15, scale: 0.8, opaque: 1.6 } },
 ];
 const EXTRAS_TAB = { plate: "EXTRAS", sections: [
   { head: "Kagetsu Tohya", cls: "hm-kagetsu", blocks: [
@@ -91,6 +92,11 @@ const EXTRAS_TAB = { plate: "EXTRAS", sections: [
     "Made by French-Bread (then Watanabe Seisakujo) with TYPE-MOON; Re·ACT, from 2004, is its update, with more fighters.",
     "Played with a keyboard, a controller or the on-screen pad, by one player or two.",
     ["extra", 1]] },
+  { head: "Melty Blood Act Cadenza Ver.B", cls: "hm-cadenza", blocks: [
+    "Melty Blood's arcade version, played in the browser.",
+    "Act Cadenza, made with Ecole Software, came to arcades in 2005; Ver.B, its update, came to Windows in 2007.",
+    "Played with a keyboard, a controller, the on-screen pad or phones as controllers, by one player or two. The site has a guide to the basics and a music player.",
+    ["extra", 2]] },
 ] };
 // The panel's plate art (quickBarArt's sheet, as RGBA) moved from its blue to another colour: each pixel's hue from the art's blue band (cyan in the
 // pressed row, blue under the pointer) to `hue`, the band's spread kept by `turn` so the pressed row stays the lighter; its saturation by `sat`; its
