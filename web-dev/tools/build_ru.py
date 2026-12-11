@@ -11,11 +11,12 @@ The translation is of the English's kind (the Tsukihimates scripts, lines number
     reads on without it, or splits the sentence elsewhere, so those commands are passed over there (DMMY, a command the game does not know and skips).
     The Russian lines are written for these scripts, so the language plays its own (languages.js "scripts": "ru") and a save is carried between the two
     by its line (langsave.js), as between English and Japanese.
-  - It is unfinished. It has the prologue, all of Arcueid's route and Ciel's route up to the first branch on day 14; what it has not translated (the
-    other branch of Ciel's day 14, day 15, the Q&A corners) was left in Japanese in its files, on scripts changed towards the Japanese ones; the
-    text.json they sent on 2026-11-25 has the English there instead (untranslated). A scene with any line left untranslated is played in English whole
-    here: the English lines on the English script (the port's own files, so nothing of it is in ru/). A few Russian lines in those scenes (names, a
-    choice) go with them.
+  - It is unfinished. It has the prologue, all of Arcueid's route and Ciel's route to its first ending (day 15's first scene came on 2026-12-11);
+    what it has not translated (the other branch of Ciel's day 14, the day 15 after it, the Q&A corners) was left in Japanese in its files, on
+    scripts changed towards the Japanese ones; the text.json they sent on 2026-11-25 has the English there instead (untranslated). A scene with any
+    line left untranslated is played in English whole here: the English lines on the English script (the port's own files, so nothing of it is in
+    ru/). A few Russian lines in those scenes (names, a choice) go with them, and so does anything the translators changed in those scenes' English
+    (the 2026-12-11 file re-spaces ten English lines of day 14's other branch for their own scripts: not taken).
 
   ru/text.json            every line: the Russian of the scenes it has, the English everywhere else. Three marks the 2026-11-22 files had letter for
                           letter in Cyrillic (a Latin-to-Cyrillic table was run over the whole file) are put back: @g, @t, @k (the 2026-11-25 text.json
@@ -67,10 +68,12 @@ BALLOONS = "tw_t_L"
 # 03_00_ARC03_5B's mirrored lines, 09_01_CIEL09_6, 12_01_CIEL12_4B, 13_01_01_CIEL13_5B). One space less (10 px) keeps each row whole; nothing else
 # in the line changes. Text id -> (spaces in the line's longest run of them in their file, spaces kept). Measured in Chromium with the story face
 # at 44 px and its letter spacing; a line whose run no longer has the count measured stops the build, so a new text.json is measured again.
+# The text.json of 2026-12-11 is written over the port's built one, so its rows already have the shorter runs: both counts are the kept one now
+# (2026-11-25's were one more: 62 -> 61 and so on), and the table stays as the guard.
 FLUSH_RIGHT = {
-    4527: (62, 61), 4529: (72, 71), 4531: (89, 88), 8449: (70, 69), 31427: (42, 41), 31490: (102, 101), 31600: (130, 129), 31602: (90, 89),
-    31604: (95, 94), 31606: (85, 84), 33447: (58, 57), 33449: (73, 72), 35092: (52, 51), 35106: (114, 113), 35927: (110, 109), 35929: (96, 95),
-    35931: (107, 106), 35933: (92, 91), 23613: (37, 36),
+    4527: (61, 61), 4529: (71, 71), 4531: (88, 88), 8449: (69, 69), 31427: (41, 41), 31490: (101, 101), 31600: (129, 129), 31602: (89, 89),
+    31604: (94, 94), 31606: (84, 84), 33447: (57, 57), 33449: (72, 72), 35092: (51, 51), 35106: (113, 113), 35927: (109, 109), 35929: (95, 95),
+    35931: (106, 106), 35933: (91, 91), 23613: (36, 36),
 }
 
 

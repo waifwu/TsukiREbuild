@@ -22,7 +22,8 @@
 // Russian is Living FLCL's fan translation (web-dev/tools/build_ru.py, from their patch for the port's Windows app): of the English's kind too, but with
 // scripts of its own where its sentences are split otherwise than the English ones (ru/scripts: a save is carried between the two by its line, as
 // between English and Japanese), its own interface art, chapter titles and prologue, and a face of its own for the story (style.css html[lang="ru"]).
-// It is unfinished: the scenes it has not (Ciel's day 14 after the branch, day 15, the Q&A corners) are the English ones, script and lines.
+// It is unfinished: the scenes it has not (the other branch of Ciel's day 14 with the day 15 after it, the Q&A corners) are the English ones, script
+// and lines.
 //
 // The language is chosen on the opening page (home.js, LANGUAGE) and kept in this browser; until one is chosen it is the device's (deviceLang: the
 // browser's own list of languages), English where that is none of the three. It is read once, as the page loads: every table is fetched in that language

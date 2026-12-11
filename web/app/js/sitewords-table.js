@@ -7,7 +7,7 @@ export const SITE_JA = {
   "The original game's text.": "元のゲームのテキスト。",
   "The Chinese fan translation.": "中国語のファン翻訳。",
   "The Brazilian Portuguese fan translation by Fate Café and HanabiWorks, with its own menus, pictures and videos.": "Fate Café と HanabiWorks によるブラジルポルトガル語のファン翻訳。メニュー、画像、動画も独自のものです。",
-  "Living FLCL's Russian fan translation, finished for Arcueid's route and for Ciel's up to the day 14 branch: the rest is in English.": "Living FLCL によるロシア語のファン翻訳（アルクェイドルートと、シエルルートの14日目の分岐まで完成：残りは英語）。",
+  "Living FLCL's Russian fan translation, finished for Arcueid's route and for Ciel's to its first ending: the rest is in English.": "Living FLCL によるロシア語のファン翻訳（アルクェイドルートと、シエルルートの最初のエンディングまで完成：残りは英語）。",
   "Taikutsu Translations' Spanish fan translation is in the works, expected in early 2027.": "Taikutsu Translations によるスペイン語のファン翻訳が制作中で、2027年初めの公開が予定されています。",
   "Saves and progress carry over between languages. L changes it.": "セーブと進行状況は、どの言語でも共通です。L キーでも切り替えられます。",
   "For translation problems, contact that language's translation team.": "翻訳についての問題は、その言語の翻訳チームへご連絡ください。",
@@ -277,14 +277,14 @@ export const SITE_JA = {
   "Translations": "翻訳",
   "The English script comes from the Tsukihimates fan translation patch; the official English, chosen on LANGUAGE, is Aniplex's, from the game's global edition. 中文 is the Chinese fan translation 月姬REMAKE汉化补丁, by Letdo1945.": "英語のスクリプトは、Tsukihimates のファン翻訳パッチによるものです。「言語」で選べる公式の英語は、ゲームのグローバル版に収録された Aniplex のものです。中文は、Letdo1945 による中国語のファン翻訳「月姬REMAKE汉化补丁」です。",
   "PORTUGUÊS is the Brazilian Portuguese fan translation by Fate Café and HanabiWorks, with its own menus, story pictures, chapter titles and videos.": "PORTUGUÊS は、Fate Café と HanabiWorks によるブラジルポルトガル語のファン翻訳です。メニュー、物語の画像、章題、動画も独自のものです。",
-  "РУССКИЙ is the Russian fan translation by Living FLCL, with its own interface art, chapter titles and prologue. It is finished for Arcueid's route and for Ciel's up to the first branch on day 14, so the rest of the story is in the Tsukihimates English.": "РУССКИЙ は、Living FLCL によるロシア語のファン翻訳です。インターフェースの画像、章タイトル、プロローグも独自のものです。アルクェイドルートと、シエルルートの14日目の最初の分岐まで完成しているので、それ以降の物語は Tsukihimates の英語で表示されます。",
+  "РУССКИЙ is the Russian fan translation by Living FLCL, with its own interface art, chapter titles and prologue. It is finished for Arcueid's route and for Ciel's to its first ending, so the rest of the story is in the Tsukihimates English.": "РУССКИЙ は、Living FLCL によるロシア語のファン翻訳です。インターフェースの画像、章タイトル、プロローグも独自のものです。アルクェイドルートと、シエルルートの最初のエンディングまで完成しているので、残りの物語は Tsukihimates の英語で表示されます。",
 };
 export const SITE_ZH = {
   "The Tsukihimates fan translation, or Aniplex's official one.": "Tsukihimates 的粉丝翻译，或 Aniplex 的官方翻译。",
   "The original game's text.": "原版游戏的文本。",
   "The Chinese fan translation.": "中文粉丝翻译。",
   "The Brazilian Portuguese fan translation by Fate Café and HanabiWorks, with its own menus, pictures and videos.": "Fate Café 与 HanabiWorks 的巴西葡萄牙语粉丝翻译，菜单、图片和视频也是其自制的。",
-  "Living FLCL's Russian fan translation, finished for Arcueid's route and for Ciel's up to the day 14 branch: the rest is in English.": "Living FLCL 的俄语粉丝翻译（已完成爱尔奎特线，以及西耶尔线至第14天的分支：其余为英语）。",
+  "Living FLCL's Russian fan translation, finished for Arcueid's route and for Ciel's to its first ending: the rest is in English.": "Living FLCL 的俄语粉丝翻译（已完成爱尔奎特线，以及西耶尔线至第一个结局：其余为英语）。",
   "Taikutsu Translations' Spanish fan translation is in the works, expected in early 2027.": "Taikutsu Translations 的西班牙语粉丝翻译正在制作中，预计 2027 年初发布。",
   "Saves and progress carry over between languages. L changes it.": "存档和进度在各语言之间通用。也可以按 L 切换。",
   "For translation problems, contact that language's translation team.": "如有翻译问题，请联系该语言的翻译团队。",
@@ -554,7 +554,7 @@ export const SITE_ZH = {
   "Translations": "翻译",
   "The English script comes from the Tsukihimates fan translation patch; the official English, chosen on LANGUAGE, is Aniplex's, from the game's global edition. 中文 is the Chinese fan translation 月姬REMAKE汉化补丁, by Letdo1945.": "英文脚本来自 Tsukihimates 的粉丝翻译补丁；在“语言”中可选的官方英文是 Aniplex 的，取自游戏的全球版。中文来自 Letdo1945 的粉丝翻译《月姬REMAKE汉化补丁》。",
   "PORTUGUÊS is the Brazilian Portuguese fan translation by Fate Café and HanabiWorks, with its own menus, story pictures, chapter titles and videos.": "PORTUGUÊS 是 Fate Café 与 HanabiWorks 的巴西葡萄牙语粉丝翻译，菜单、剧情图片、章节标题和视频也是其自制的。",
-  "РУССКИЙ is the Russian fan translation by Living FLCL, with its own interface art, chapter titles and prologue. It is finished for Arcueid's route and for Ciel's up to the first branch on day 14, so the rest of the story is in the Tsukihimates English.": "РУССКИЙ 是 Living FLCL 的俄语粉丝翻译，带有它自己的界面图片、章节标题和序章。已完成爱尔奎特线，以及西耶尔线至第14天的第一个分支，其余剧情为 Tsukihimates 的英文。",
+  "РУССКИЙ is the Russian fan translation by Living FLCL, with its own interface art, chapter titles and prologue. It is finished for Arcueid's route and for Ciel's to its first ending, so the rest of the story is in the Tsukihimates English.": "РУССКИЙ 是 Living FLCL 的俄语粉丝翻译，带有它自己的界面图片、章节标题和序章。已完成爱尔奎特线，以及西耶尔线至第一个结局，其余剧情为 Tsukihimates 的英文。",
 };
 
 export const SITE_PT = {
@@ -562,7 +562,7 @@ export const SITE_PT = {
   "The original game's text.": "O texto do jogo original.",
   "The Chinese fan translation.": "A tradução de fãs para o chinês.",
   "The Brazilian Portuguese fan translation by Fate Café and HanabiWorks, with its own menus, pictures and videos.": "A tradução de fãs para o português do Brasil feita por Fate Café e HanabiWorks, com menus, imagens e vídeos próprios.",
-  "Living FLCL's Russian fan translation, finished for Arcueid's route and for Ciel's up to the day 14 branch: the rest is in English.": "A tradução de fãs da Living FLCL para o russo, concluída na rota da Arcueid e, na da Ciel, até a ramificação do dia 14: o resto fica em inglês.",
+  "Living FLCL's Russian fan translation, finished for Arcueid's route and for Ciel's to its first ending: the rest is in English.": "A tradução de fãs da Living FLCL para o russo, concluída na rota da Arcueid e, na da Ciel, até o primeiro final: o resto fica em inglês.",
   "Taikutsu Translations' Spanish fan translation is in the works, expected in early 2027.": "A tradução de fãs da Taikutsu Translations para o espanhol está em andamento, com lançamento previsto para o começo de 2027.",
   "Saves and progress carry over between languages. L changes it.": "Saves e progresso são os mesmos em todos os idiomas. A tecla L troca o idioma.",
   "For translation problems, contact that language's translation team.": "Para problemas de tradução, entre em contato com a equipe de tradução do idioma.",
@@ -832,7 +832,7 @@ export const SITE_PT = {
   "Translations": "Traduções",
   "The English script comes from the Tsukihimates fan translation patch; the official English, chosen on LANGUAGE, is Aniplex's, from the game's global edition. 中文 is the Chinese fan translation 月姬REMAKE汉化补丁, by Letdo1945.": "O roteiro em inglês vem do patch de tradução de fãs da Tsukihimates; o inglês oficial, que se escolhe em IDIOMA, é o da Aniplex, da edição global do jogo. 中文 é a tradução de fãs para o chinês 月姬REMAKE汉化补丁, de Letdo1945.",
   "PORTUGUÊS is the Brazilian Portuguese fan translation by Fate Café and HanabiWorks, with its own menus, story pictures, chapter titles and videos.": "PORTUGUÊS é a tradução de fãs para o português do Brasil feita por Fate Café e HanabiWorks, com menus, imagens da história, títulos de capítulos e vídeos próprios.",
-  "РУССКИЙ is the Russian fan translation by Living FLCL, with its own interface art, chapter titles and prologue. It is finished for Arcueid's route and for Ciel's up to the first branch on day 14, so the rest of the story is in the Tsukihimates English.": "РУССКИЙ é a tradução de fãs para o russo feita pela Living FLCL, com sua própria arte de interface, títulos de capítulo e prólogo. Ela está concluída na rota da Arcueid e, na da Ciel, até a primeira ramificação do dia 14, então o resto da história fica no inglês da Tsukihimates.",
+  "РУССКИЙ is the Russian fan translation by Living FLCL, with its own interface art, chapter titles and prologue. It is finished for Arcueid's route and for Ciel's to its first ending, so the rest of the story is in the Tsukihimates English.": "РУССКИЙ é a tradução de fãs para o russo feita pela Living FLCL, com sua própria arte de interface, títulos de capítulo e prólogo. Ela está concluída na rota da Arcueid e, na da Ciel, até o primeiro final, então o resto da história fica no inglês da Tsukihimates.",
 };
 // Words made of parts: [the English's shape, its words in the language (m: the match, t: tr in that language)]. Tried in order.
 const LIST_JA = { "in the list": "一覧", automatic: "自動", quick: "クイック" }, LIST_ZH = { "in the list": "列表", automatic: "自动", quick: "快速" };

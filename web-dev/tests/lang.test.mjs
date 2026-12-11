@@ -493,11 +493,15 @@ test("Russian: a fifth language with scripts of its own, played in English where
   assert.ok(ru.filter((line) => cyrillic.test(line)).length > 35000);
   const ids = (op) => ((op[0] === "MSG" || op[0] === "MSAD") ? [...(op[1] || "").matchAll(/\$(\d+)/g)].map((m) => Number(m[1])) : []);
   // a scene is Russian whole or English whole: an English scene keeps the English script (none of its own), and no line of it is Russian
-  const qa = names.indexOf("QA_02"), late = names.indexOf("15_01A_CIEL15A_1");
+  const qa = names.indexOf("QA_02"), late = names.indexOf("15_01B_CIEL15B_1");
   for (const i of [qa, late]) {
     assert.equal(own.includes(i), false, names[i]);
     for (const op of read(`scripts/${i}.json`).ops) for (const k of ids(op)) assert.equal(ru[k], en[k], `${names[i]} line ${k}`);
   }
+  // (Ciel's first ending came on 2026-12-11: its scene is Russian now, on the translators' script, with its chapter title)
+  const first = names.indexOf("15_01A_CIEL15A_1");
+  assert.ok(own.includes(first) && files.includes("movie/phasetitle_15_01a.mp4"));
+  assert.ok(read(`scripts/${first}.json`).ops.flatMap(ids).filter((k) => cyrillic.test(ru[k])).length > 500);
   let checked = 0, unknown = new Set();
   const known = new Set(Object.getOwnPropertyNames(VM.prototype).filter((n) => n.startsWith("op_")).map((n) => n.slice(3)));
   for (const i of own) {
