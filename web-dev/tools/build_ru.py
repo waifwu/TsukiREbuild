@@ -15,8 +15,10 @@ The translation is of the English's kind (the Tsukihimates scripts, lines number
     what it has not translated (the other branch of Ciel's day 14, the day 15 after it, the Q&A corners) was left in Japanese in its files, on
     scripts changed towards the Japanese ones; the text.json they sent on 2026-11-25 has the English there instead (untranslated). A scene with any
     line left untranslated is played in English whole here: the English lines on the English script (the port's own files, so nothing of it is in
-    ru/). A few Russian lines in those scenes (names, a choice) go with them, and so does anything the translators changed in those scenes' English
-    (the 2026-12-11 file re-spaces ten English lines of day 14's other branch for their own scripts: not taken).
+    ru/). A few Russian lines in those scenes (names, a choice) go with them. One thing of theirs is kept there: an English line they set again
+    with other spaces or another row break (respaced). The English of those scenes is set in Russian's face here as in their build, where the
+    English's own runs of spaces, counted for its serif face, leave a flush-right row in the middle of the box (the 2026-12-11 file does ten
+    lines of day 14's other branch; their scripts are the English ones at those lines).
 
   ru/text.json            every line: the Russian of the scenes it has, the English everywhere else. Three marks the 2026-11-22 files had letter for
                           letter in Cyrillic (a Latin-to-Cyrillic table was run over the whole file) are put back: @g, @t, @k (the 2026-11-25 text.json
@@ -104,6 +106,12 @@ def untranslated(line, english):
     return japanese(line) or (line == english and not CYRILLIC.search(line) and bool(LATIN_WORD.search(line)))
 
 
+def respaced(line, english):
+    """An English line the translators set again for Russian's face: the same words, other runs of spaces or the row break written "^"."""
+    words = lambda t: re.sub(r"\s+", " ", t.replace("^", "\n")).strip()
+    return line != english and words(line) == words(english)
+
+
 def plan(source=SOURCE, assets=ASSETS):
     """What is Russian: {"russian": the scripts played in Russian, "english": those played in English, "own": the Russian ones whose script is the
     translators' own, "text": every line}."""
@@ -133,10 +141,13 @@ def plan(source=SOURCE, assets=ASSETS):
             if script.get("name") != json.loads(mine).get("name"):
                 raise SystemExit(f"script {i}: another scene")
             own.append(i)
-    text = []
+    text, again = [], []
     for k, line in enumerate(ru):
-        # a line of a Russian scene is the patch's; a line of no scene (the system's own) too, unless it was left in Japanese
-        mine = k in keep or (k not in drop and not untranslated(line, en[k]))
+        # a line of a Russian scene is the patch's; a line of no scene (the system's own) too, unless it was left in Japanese; and an English
+        # line of an English scene that they only set again
+        mine = k in keep or (k not in drop and not untranslated(line, en[k])) or (k in drop and respaced(line, en[k]))
+        if k in drop and mine:
+            again.append(k)
         if mine and CYRILLIC.search(line):
             for mark, real in MARKS.items():
                 line = line.replace(mark, real)
@@ -146,7 +157,7 @@ def plan(source=SOURCE, assets=ASSETS):
         if not run or len(run.group()) != theirs:
             raise SystemExit(f"line {k}: its longest run of spaces is not the {theirs} FLUSH_RIGHT was measured for: measure its row again")
         text[k] = text[k][:run.start()] + " " * kept + text[k][run.end():]
-    return {"russian": russian, "english": english, "own": own, "text": text, "shared": sorted(keep & drop)}
+    return {"russian": russian, "english": english, "own": own, "text": text, "shared": sorted(keep & drop), "again": again}
 
 
 def build_text(p):
@@ -156,6 +167,8 @@ def build_text(p):
     print(f"text.json: {len(p['text'])} lines, {n} the translation's; {len(p['russian'])} scripts in Russian, {len(p['english'])} in English")
     if p["shared"]:
         print(f"  lines named by a Russian scene and an English one (Russian in both): {p['shared']}")
+    if p["again"]:
+        print(f"  English lines of English scenes as the translators set them again: {p['again']}")
 
 
 def build_scripts(p, source=SOURCE):

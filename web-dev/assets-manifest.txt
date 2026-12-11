@@ -10464,12 +10464,12 @@ a226cee9b6697a69c171e35749da967b 157224 ru/movie/phasetitle_14_00.mp4
 c226acd6ad6b1f2cf79827994c03ece2 449357 ru/movie/phasetitle_14_01.mp4
 96907a6838ede26d49592eee3bd4597d 780776 ru/movie/phasetitle_15_01a.mp4
 0ac8399ca3f02d0cab3d1a1badb01c11 45254085 ru/movie/prologue.mp4
-d89e9eb3de52cec23986a0f6aebedcee 6766 ru/pack/index.json
-180b41cee1aa99046e5548a10abd2ea2 4397639 ru/pack/ru-180b41cee1.pack
+37f5e31b6c5d32843b6832ab2cc63a8b 6766 ru/pack/index.json
 31e68ade36a80dd2e6e62ca92a7a6749 2861484 ru/pack/ru-31e68ade36.pack
 34994c5e5f23c9ace0b44429a4a65489 2992050 ru/pack/ru-34994c5e5f.pack
 7f63f3b2b768a5a17190a3881b04a616 2685925 ru/pack/ru-7f63f3b2b7.pack
 805ac0522c46373c04c4dc834bbdf75e 1950998 ru/pack/ru-805ac0522c.pack
+8a84f26ce506c8a76800fc61cd85e68a 4398173 ru/pack/ru-8a84f26ce5.pack
 aa4a98a36e67dd0d59649553f6a7b815 768678 ru/pack/ru-aa4a98a36e.pack
 cfe5dabc58fae3608d5873adab0ffede 2459866 ru/pack/ru-cfe5dabc58.pack
 d0b85c404c946b493cb0cacebdd8b995 2897508 ru/pack/ru-d0b85c404c.pack
@@ -10635,7 +10635,7 @@ d6aeeda611ea08576b7ca0b605624246 61376 ru/scripts/95.json
 abd88393cccf80bbe917776af177039b 68561 ru/scripts/98.json
 a685bb6d2fbe147f971f91d0c13fdfe0 103545 ru/scripts/99.json
 72630ab59a2dfd6e659e559c5534a350 17582 ru/system.json
-180b41cee1aa99046e5548a10abd2ea2 4397639 ru/text.json
+8a84f26ce506c8a76800fc61cd85e68a 4398173 ru/text.json
 4d8b7daae0c8917d245489291b83214a 43966 ru/ui/CONF_PARTS_JA/btn_base0.webp
 b18e7e28db7c8820e2cb3f8e861cc342 130996 ru/ui/CONF_PARTS_JA/btn_base1.webp
 21a70e95c2a6d3c41ea546a2e1f77220 56176 ru/ui/CONF_PARTS_JA/btn_base2.webp

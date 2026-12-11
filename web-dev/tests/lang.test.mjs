@@ -498,6 +498,16 @@ test("Russian: a fifth language with scripts of its own, played in English where
     assert.equal(own.includes(i), false, names[i]);
     for (const op of read(`scripts/${i}.json`).ops) for (const k of ids(op)) assert.equal(ru[k], en[k], `${names[i]} line ${k}`);
   }
+  // ... but for its spaces: an English line the translators set again for Russian's face (the English's runs of spaces are counted for its serif
+  // face) is theirs, the same words (build_ru.py respaced: ten lines of day 14's other branch, 2026-12-11)
+  const words = (t) => t.replace(/\^/g, "\n").replace(/\s+/g, " ").trim();
+  let again = 0;
+  for (const name of ["14_01B_02_CIEL14B_3", "14_01B_02_CIEL14B_3B", "14_01B_03_CIEL14B_4_1D"]) {
+    const i = names.indexOf(name);
+    assert.equal(own.includes(i), false, name);
+    for (const op of read(`scripts/${i}.json`).ops) for (const k of ids(op)) { assert.equal(words(ru[k]), words(en[k]), `${name} line ${k}`); if (ru[k] !== en[k]) again++; }
+  }
+  assert.equal(again, 10);
   // (Ciel's first ending came on 2026-12-11: its scene is Russian now, on the translators' script, with its chapter title)
   const first = names.indexOf("15_01A_CIEL15A_1");
   assert.ok(own.includes(first) && files.includes("movie/phasetitle_15_01a.mp4"));
