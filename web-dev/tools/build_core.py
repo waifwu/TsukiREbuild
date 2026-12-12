@@ -87,14 +87,45 @@ def native_jumps(root, names):
     return jump
 
 
+def parse_script_names(nb):
+    """Parse the script-name block: each name ends at the first NUL, or at a
+    CRLF if it comes first (a 32-byte name has no NUL). The next name starts
+    after that CRLF. If there is no CRLF after the name, the block has ended:
+    either the rest is padding (NULs or 0xFF), or the last name ended exactly
+    at a sector boundary."""
+    names = []
+    pos = 0
+    while pos < len(nb):
+        # The name ends at the first NUL or CRLF, whichever comes first.
+        zero = nb.find(b"\0", pos)
+        crlf = nb.find(b"\r\n", pos)
+        if zero == -1 and crlf == -1:
+            break
+        if zero == -1:
+            end = crlf
+        elif crlf == -1:
+            end = zero
+        else:
+            end = min(zero, crlf)
+        name = nb[pos:end]
+        if name:
+            names.append(name.decode("utf-8", "replace"))
+        # The next name starts after the CRLF. If there is no CRLF, the block
+        # has ended (padding or a sector boundary), not another name.
+        next_crlf = nb.find(b"\r\n", end)
+        if next_crlf == -1:
+            break
+        pos = next_crlf + 2
+    return names
+
+
 def main():
     rom = Rom(ROOT)
     os.makedirs(os.path.join(OUT, "scripts"), exist_ok=True)
     d = rom.read("allscr.mrg")
     ents = mzx.mrgd(d)
     nb = d[ents[0][0]:ents[0][1]]
-    names = [nb[i:i + 32].split(b"\r\n")[0].split(b"\0")[0].decode() for i in range(0, len(nb), 32)]
-    names = [n for n in names if n]
+    names = parse_script_names(nb)
     scripts = []
     for i, (o, e) in enumerate(ents[3:]):
         raw = mzx.mzx(d[o:e])
