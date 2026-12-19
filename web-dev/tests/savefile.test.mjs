@@ -368,8 +368,8 @@ test("the opening page's SAVE DATA tab: the Nintendo format named, what is loade
     assert.match(home, new RegExp(`return ${part}\\(\\);`), `${part} is drawn`);
   }
   assert.match(home, /say\(""\);\n\s*load\(sys, bytes\);/, "an import asks nothing: the browser's own data is only put aside");
-  assert.match(home, /await keepBase\(bytes\);\n\s*ui\.fadeBlack\(black, 1, FADE\.out \* 2, \(\) => location\.reload\(\)\);/);
-  assert.match(home, /exportFile\(localStorage, hasImported\(\) \? await loadBase\(\) : null, /, "with a file loaded an Export starts from it");
+  assert.match(home, /const native = await importNativeFile\(bytes\);[\s\S]*?if \(!native\.ok\) console\.warn\("native import failed:", native\.error\);\n\s*ui\.fadeBlack\(black, 1, FADE\.out \* 2, \(\) => location\.reload\(\)\);/);
+  assert.match(home, /exportFile\(localStorage, \(await loadWorkingFile\(\)\) \?\? \(hasImported\(\) \? await loadBase\(\) : null\), /, "with a file loaded an Export starts from the working file");
   assert.match(home, /a\.download = FILE_NAME;/);
   assert.match(home, /bytes = f\.size === GAME\.size \? new Uint8Array\(await f\.arrayBuffer\(\)\) : null;/, "a file of another size is not read");
   assert.match(home, /show\(SAVE\); ui\.select\(SAVE\); \}/, "back on SAVE DATA after the reload");
@@ -377,7 +377,7 @@ test("the opening page's SAVE DATA tab: the Nintendo format named, what is loade
   assert.match(home, /\(k === "i" \|\| k === "I"\) && tab === SAVE &&/);
   assert.match(home, /if \(!hasImported\(\)\) \{ say\(SAVE_TEXT\.nothing, true\); return; \}\n\s*ui\.dialog\(SAVE_TEXT\.askRemove, async \(back\) => \{\n\s*back\(\);\n\s*if \(leaving\) return;\n\s*leaving = true;\n\s*try \{ if \(!\(await removeFile\(\)\)\) \{ leaving = false; return; \} \}/, "Remove asks in the game's window, only with a file loaded");
   assert.match(home, /\}, \(back\) => \{ back\(\); ui\.sel = NONE; \}, \{ startNo: true \}\);/, "starting on No");
-  assert.match(home, /await dropBase\(\);\n\s*ui\.fadeBlack\(black, 1, FADE\.out \* 2, \(\) => location\.reload\(\)\);/, "the kept file goes too");
+  assert.match(home, /await dropBase\(\);\n\s*await dropWorkingFile\(\);[\s\S]*?ui\.fadeBlack\(black, 1, FADE\.out \* 2, \(\) => location\.reload\(\)\);/, "the kept file and the working file go too");
   assert.match(home, /data = loadedData\(localStorage, tables\);/);
   assert.match(css, /\.hm-save-row \{ display: flex; flex-wrap: wrap; justify-content: center;/);
 });
@@ -744,7 +744,7 @@ test("SAVE DATA's page and its code say and do it: the saves go with the file, b
   assert.match(rows.Export, /The saves made here go in it too, for this site and its apps to load; the Switch game does not show them, and drops them from the file when it saves\.$/);
   assert.match(rows.Import, /and the saves in a file exported from this site or its apps\. A Switch game's own saves are not loaded\./);
   assert.match(rows.Remove, /your own settings, progress and saves are back as they were\.$/);
-  assert.match(home, /out = await exportFile\(localStorage, hasImported\(\) \? await loadBase\(\) : null,/);
+  assert.match(home, /out = await exportFile\(localStorage, \(await loadWorkingFile\(\)\) \?\? \(hasImported\(\) \? await loadBase\(\) : null\),/);
   assert.match(home, /got = await importFile\(sys, bytes, localStorage, how\);/);
   assert.match(home, /if \(!\(await removeFile\(\)\)\) \{ leaving = false; return; \}/);
   assert.doesNotMatch(home, /\bimportSaves\(|\bremoveImported\(|\bexportSaves\(/, "the page goes through the whole Export, Import and Remove");

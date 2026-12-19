@@ -10,6 +10,7 @@ import { blurName, pivotOf, sizeClass, wrapRotation } from "./transform.js";
 import { splitSample, startLines, startSplit, stopLines, stopSplit } from "./screenfx.js";
 import { reflow, wrapContext, choiceText } from "./reflow.js";
 import { colourMarks, plain, SOFT, ROW } from "./textbox.js";
+import { nativeStop, varDiff } from "./nativeslots.js";
 import { ORIG, LANG, asset, fetchOwn, overlays, ownRows, langReady, scriptsOf } from "./lang.js";
 import { carryPoint, noteLine } from "./langsave.js";
 
@@ -425,6 +426,56 @@ export class VM {
   // A record's note in the language now in use: its own text when it was made in this one, else what this language's script shows at that line
   // (langsave.js noteLine): the message here that names it, as a note keeps a message (the original's glued "$a^$b" whole, the translation's MSAD
   // piece by itself).
+  // ---- a slot of the original game (nativeslots.js) -------------------------------------------------------------------------
+  // Where the record stands: { script, pc, name, op } of the first of its scripts that has a command ending at the record's second position
+  // (and, for a message, that message's id), or null.
+  async resolveNative(n) {
+    const key = `${n.scene}:${n.posB}`;
+    this.nativeCache ??= new Map();
+    if (!this.nativeCache.has(key)) {
+      let found = null;
+      for (const i of n.scripts) {
+        const sc = await this.getScript(i).catch(() => null), pc = sc ? nativeStop(sc, n) : -1;
+        if (pc >= 0) { found = { script: i, pc, name: sc.name, op: sc.ops[pc] }; break; }
+      }
+      this.nativeCache.set(key, found);
+    }
+    return this.nativeCache.get(key);
+  }
+
+  // The scene's question, answered from the record: the row (or yes / no) whose value the record's own variable has.
+  nativeAnswer(v, rows) {
+    const run = this.nativeRun, want = run.vars[this.lineVar(v)] || 0;
+    let n = rows.findIndex((r, i) => (r.value ?? i) === want);
+    if (n < 0) { run.diverged.push(`${v}=${want}`); n = Math.max(0, rows.findIndex((r) => !r.locked)); }
+    run.answers.push([v, n]);
+    return n;
+  }
+
+  // The run has come to the record's command: the variables become the record's (a load gives back the record's lists and nothing else, 0x5baf0).
+  // What the run had differently, among the variables the record lists, is kept for a look (vm.nativeResult) and the console.
+  finishNative() {
+    const run = this.nativeRun;
+    this.nativeRun = null;
+    const diff = varDiff(this.vars, run.vars, run.listed);
+    this.vars = { ...run.vars };
+    this.applyWindow?.();
+    this.nativeResult = { pc: this.pc, diff, answers: run.answers, diverged: run.diverged };
+    if (diff.length || run.diverged.length) console.warn("native slot: the run differs from the record", this.nativeResult);
+    else console.info("native slot: the run agrees with the record", this.nativeResult);
+  }
+
+  // The line a native slot stands at, for the load list (it keeps no text).
+  async nativeNote(rec) {
+    try {
+      const f = await this.resolveNative(rec.native), op = f?.op;
+      if (!op || (op[0] !== "MSG" && op[0] !== "MSAD")) return "";
+      const marks = (piece) => piece.replace(/@(?![cr])[a-z]\d?/g, "");
+      const raw = String(op[1]).split(/(\$\d+)/).map((p) => (/^\$\d+$/.test(p) ? this.lines?.[Number(p.slice(1))] ?? "" : marks(p))).join("");
+      return plain(colourMarks(raw).text);
+    } catch { return ""; }
+  }
+
   async noteIn(s) {
     if (!s || (s.lang || "en") === LANG) return s?.note || "";
     try {
@@ -927,6 +978,7 @@ export class VM {
   }
 
   stop() {
+    this.nativeRun = null;
     this.firstFadeDone();
     this.generation++;
     this.pendingVoice = null;
@@ -987,7 +1039,7 @@ export class VM {
       if (this.pc >= ops.length) { this.running = false; console.info("script ended", this.script.name); this.onEnd && this.onEnd(); return; }
       if (this.paused) await new Promise((r) => { this.resumeFn = r; });
       if (gen !== this.generation) return;
-      if (this.skipUntil && this.pc >= this.skipUntil) { this.skip = false; this.skipUntil = 0; }
+      if (this.skipUntil && this.pc >= this.skipUntil) { this.skip = false; this.skipUntil = 0; if (this.nativeRun) this.finishNative(); }
       // Where a run that passed the script at once has stopped, its pictures come before the next command, as a commit's do (loadDeferred).
       // An RDAS goes first: it may be about to pass this scene too, and then nothing of this stop is seen (stopWaits).
       if (this.stopWaits && ops[this.pc][0] !== "RDAS") { await this.loadDeferred(); if (gen !== this.generation) return; }
@@ -1372,7 +1424,7 @@ export class VM {
     this.choices = [];   // a restored question leaves its text here; it is not one of the next choice's options
     this.choosing = { pc: this.pc - 1, list: [question], confirm: true };
     this.remember(true);
-    const yes = this.onConfirm ? await this.onConfirm(question) : true;
+    const yes = this.nativeRun ? !!this.nativeRun.vars[this.lineVar(v)] : this.onConfirm ? await this.onConfirm(question) : true;
     this.choosing = null;
     this.lastChoice = yes ? 1 : 0;
     this.setVar(v, yes ? 1 : 0);
@@ -1392,7 +1444,7 @@ export class VM {
     // made at the choice resumes at the page's first line, or at the choice only when an ATSV(1) on the first line took the checkpoint (N2-1).
     for (const r of rows) this.ringAdd();   // a type 0xc record per row (0x7f790)
     this.text.logChoice?.(rows.map((r) => r.label), this.rowSkips());   // the rows' records (0x7f74c)
-    const n = await this.onChoice(rows.map(({ label, locked }) => ({ label, locked })));
+    const n = this.nativeRun ? this.nativeAnswer(v, rows) : await this.onChoice(rows.map(({ label, locked }) => ({ label, locked })));
     this.choosing = null;
     this.lastChoice = n;   // the row taken (0xae0aa0), which the flowchart's special cases read
     this.setVar(v, rows[n]?.value ?? n);

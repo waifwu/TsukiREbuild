@@ -21,7 +21,8 @@ import { SECTIONS, TOUCH_INTRO, blockEl } from "./welcome.js";
 import { ENGLISH, LANG, UILANG, asset, chooseEnglish, chooseLang, chosenLang, langToOffer, refuseLang } from "./lang.js";
 import { LANGUAGE_TABLE, downloadNoteOf, gatedOf, platesOf, rowsOf, startLinesOf } from "./languages.js";
 import { tr, trBlock, localize } from "./sitewords.js";
-import { FILE_NAME, NOTE, dropBase, exportFile, hasImported, importFile, keepBase, loadBase, loadedData, readSaves, removeFile } from "./savefile.js";
+import { FILE_NAME, NOTE, dropBase, exportFile, hasImported, importFile, loadBase, loadedData, readSaves, removeFile } from "./savefile.js";
+import { loadWorkingFile, importNativeFile, dropWorkingFile } from "./nativefile.js";
 import { GAME } from "./gamesave.js";
 import { fullSaveFile } from "./fullsave.js";
 import { arcSaveFile } from "./arcsave.js";
@@ -411,7 +412,7 @@ export async function openHome(ui, { started = null } = {}) {
       ui.audio.start();
       ui.sound(1);
       let out = null;
-      try { out = await exportFile(localStorage, hasImported() ? await loadBase() : null, (ui.vm || globalThis.vm)?.gallery?.seen || null); } catch { /* storage refused: nothing to export */ }
+      try { out = await exportFile(localStorage, (await loadWorkingFile()) ?? (hasImported() ? await loadBase() : null), (ui.vm || globalThis.vm)?.gallery?.seen || null); } catch { /* storage refused: nothing to export */ }
       if (!out) { say(SAVE_TEXT.none, true); return; }
       const { file, saves, of } = out;
       if (HOST) {
@@ -441,7 +442,10 @@ export async function openHome(ui, { started = null } = {}) {
       note ??= got.kept ? SAVE_TEXT.loaded(FILE_NAME, got.saves) : SAVE_TEXT.loadedKept(FILE_NAME);
       ui.sound(6);
       try { sessionStorage.setItem(NOTE, note); } catch { /* it opens on its first page */ }
-      await keepBase(bytes);
+      // the native working file is replaced first, and the imported base only once it is safely stored, so the two never
+      // diverge (a new base with an old working file would make later native saves read a different save file's records)
+      const native = await importNativeFile(bytes);
+      if (!native.ok) console.warn("native import failed:", native.error);
       ui.fadeBlack(black, 1, FADE.out * 2, () => location.reload());
     };
     const picker = el("input");
@@ -477,6 +481,7 @@ export async function openHome(ui, { started = null } = {}) {
         ui.sound(6);
         try { sessionStorage.setItem(NOTE, SAVE_TEXT.removed); } catch { /* it opens on its first page */ }
         await dropBase();
+        await dropWorkingFile();   // the working file went with the imported file; the next native save materializes fresh
         ui.fadeBlack(black, 1, FADE.out * 2, () => location.reload());
       }, (back) => { back(); ui.sel = NONE; }, { startNo: true });
     };

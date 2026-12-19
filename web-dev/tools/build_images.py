@@ -115,6 +115,26 @@ def main():
                     layers.pop(k, None)
         for k in list(layers):
             finish(layers, k)
+    # A few pictures the scripts use are absent from the catalog (their textures are not in the packs), but every
+    # picture is in the engine's image table, which holds the size in 640 x 362 units (+0x2c/+0x30). Fill those in from
+    # the table, converted to stored pixels (x 2 and x 720 / 362) — the same conversion build_system.py's image_sizes
+    # uses, so the neutral encoder's pivot point (0x374 = size x pivot fraction) agrees. This is not a guess: it is the
+    # authoritative table size, and the conversion is the proven stored<->table relationship.
+    def fill_missing_from_image_table(size, used):
+        import build_system
+        image = open(os.path.join(HERE, "../../data/tsuki/analysis/main.bin"), "rb").read()
+        rel = build_system.relocations(image)
+        n = 0
+        for name, (w, h, _px, _py) in build_system.image_records(image, rel):
+            if name in size or name not in used or w <= 0 or h <= 0:
+                continue
+            size[name] = (round(w * 2), round(h * 720 / 362))
+            n += 1
+        return n
+
+    filled = fill_missing_from_image_table(size, used)
+    if filled:
+        print("filled", filled, "images missing from the catalog from the image table")
     out = {}
     hist = {}
     for k, (w, h) in size.items():
