@@ -19,7 +19,10 @@ import { tr } from "./sitewords.js";
 import { LANG, ORIG, PT, RU, isBorrowed } from "./lang.js";
 import { HOST } from "./apphost.js";
 import { createPresence } from "./presence.js";
-import { savesReplaced } from "./savefile.js";
+import { savesReplaced, loadBase } from "./savefile.js";
+import { listedVars, profileById } from "./nativeslots.js";
+import { NATIVE_PROFILES } from "./native-tables.js";
+import { saveNative, nativeSavingEnabled } from "./native-manual.js";
 import { Preloader, RANK, movieUrl, fontsFor } from "./preload.js";
 import { subsFor, showSubs } from "./subs.js";
 import { REWIND_FIXED, ROUTE_FLAGS, fvar } from "./flowchart-model.js";
@@ -403,6 +406,10 @@ const vm = new VM({
 });
 vm.externalTicks = true;   // the frame loop below steps the game's frames (vm.tick)
 vm.useFrameTime();         // and the story's clocks with them, a whole frame at a time (TODO items 123, 146)
+
+// The name -> native-image-id table (image_ids.json), for writing native records. Loaded at boot (below), independently of
+// the native-saving flag; null when it could not be fetched, and native saving then reports the encoding as failed.
+let imageIds = null;
 // The desktop app passes the story's lines on to text-extraction tools such as texthooker-ui (web-dev/desktop/textfeed.js), when its info
 // names a feed: each line as it is shown, fast forward included, but none of a run that passes everything at once without showing it (a
 // read scene's instant run, a load's restore: vm.fast). Nothing changes on the site, in the Android app or in an older desktop app.
@@ -684,7 +691,7 @@ let afterEnd = null, replayFrom = null;
 // save (0x47b10). The game starts those through ARCHIVE, which sets F024, F025 and F028 to 1 and F026 to the scene's
 // jump number (G008) before jumping there; RTST then makes each scene current and its RDED ends the replay.
 // vars: the story's variables to start with (a rewind from the flowchart keeps some).
-async function startAt(i, label, { continueFlow = false, then = null, replay = false, jump = 0, vars = null, onFirstPicture = null } = {}) {
+async function startAt(i, label, { continueFlow = false, then = null, replay = false, jump = 0, vars = null, onFirstPicture = null, native = null } = {}) {
   afterEnd = then;
   audio.start();
   const keepMusic = vm.keepMusic;
@@ -701,6 +708,7 @@ async function startAt(i, label, { continueFlow = false, then = null, replay = f
   vm.clearAnimations();
   if (!continueFlow) vm.flow.resetPath();
   vm.vars = vars ? { ...vars } : {};
+  vm.nativeRun = native;   // a slot of the original game being put back (loadNative): vm.js answers its questions and ends it
   // A scene entered directly sets up its own picture when this flag is on; in normal play it continues from the last.
   if (!vars && i !== vm.index.start) vm.vars.F026 = jump || 1;
   // ... and the story's own start sets F822 (the text window's layout), as ARCHIVE does before a scene played directly.
@@ -867,7 +875,40 @@ function autosave() {
   return false;
 }
 
+// The saves' native twin (behind the native-saving flag, off by default): the JSON save is written first and stays
+// authoritative; this writes the same snapshot's native record into the working file, best-effort. kind "list" (manual,
+// slot 0-99) or "quick" (139); the automatic saves stay JSON-only and generate no native record. A failure is logged,
+// never shown, and never disturbs the JSON.
+async function nativeTwin(save, kind, slot = null) {
+  if (!nativeSavingEnabled()) return { ok: false, skip: "flag" };
+  if (!imageIds) { console.warn("native save: the image table is not ready"); return { ok: false, error: "image table not ready" }; }
+  const script = await vm.getScript(save.script).catch(() => null);   // the checkpoint's own script, not vm.script
+  if (!script) { console.warn("native save: the checkpoint's script is not available"); return { ok: false, error: "script not available" }; }
+  const base = await loadBase();
+  const result = await saveNative(save, kind, slot, {
+    script, imageInfo: vm.gfx.images, imageIds, profile: NATIVE_PROFILES.find((p) => p.id === "F4B3318D"), base,
+  });
+  if (!result.ok && result.error) console.warn("native save:", result.error);
+  return result;
+}
+
+// A slot of the original game (nativeslots.js): its scene is run at once up to the command the record stands at, its questions answered from the record's
+// own variables, and the variables then made the record's. Not a replay of the story: one scene, checked against the record (vm.nativeResult).
+async function loadNative(s) {
+  const n = s.native, found = await vm.resolveNative(n);
+  if (!found) { toast("This slot of the original game cannot be placed in the story (scene " + n.scene + ").", 6000); return; }
+  afterEnd = null;
+  audio.start();
+  stage.classList.remove("menu-blur", "notext");
+  setSkip(false);
+  vm.skip = true;
+  vm.forceSkip = true;
+  vm.skipUntil = found.pc;
+  await startAt(found.script, undefined, { vars: { ...s.vars, F026: 1 }, native: { vars: { ...s.vars }, listed: listedVars(profileById(n.profile)), answers: [], diverged: [] } });
+}
+
 function loadSave(s) {
+  if (s.native) { loadNative(s).catch((e) => toast(e.message, 4000)); return; }
   afterEnd = null;
   audio.start();
   stage.classList.remove("menu-blur", "notext");
@@ -1016,13 +1057,15 @@ ui.env = {
   canPanel: () => (vm.running || vm.restoring) && (!ui.open || (ui.screen === "dialog" && ui.panelOpen)) && !moviesDone && !vm.locked,
   hasQuickSave: () => hasQuick,
   savedNow,
+  // The saves' native twin, best-effort and behind its own flag; the JSON save has already been written (nativeTwin).
+  nativeSave: (save, slot) => nativeTwin(save, "list", slot),
   // Quick save (native 0x4e170 result 9): the checkpoint to slot 139, refused (sound 2) without one or within 180
   // frames of the last save. Quick load (dialog 9, starting on No) shows the quick save's picture under the question
   // (0x89590 -> 0x4ae90), and is refused when slot 139 is empty. Neither in a gallery replay (0x4e0c0).
   quickSave: () => {
     const s = vm.replay || performance.now() < saveCooldownUntil ? null : makeSave({ quick: true });
     if (!s) { ui.sound(2); return; }
-    try { localStorage.setItem(QUICK, JSON.stringify(s)); hasQuick = true; savedNow(); popup("quicksave"); } catch (e) { toast(e.message, 4000); }
+    try { localStorage.setItem(QUICK, JSON.stringify(s)); hasQuick = true; savedNow(); popup("quicksave"); nativeTwin(s, "quick"); } catch (e) { toast(e.message, 4000); }
   },
   quickLoad: () => {
     let s = null;
@@ -1300,6 +1343,9 @@ async function soundNotice() {
 // ---- start ----------------------------------------------------------------------------------------------------
 (async () => {
   await vm.init();
+  // The native-save image table, fetched once (independently of the native-saving flag); a failure leaves native saving
+  // to report the encoding as failed rather than crash the boot.
+  imageIds = await fetch("/assets/image_ids.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (vm.flow.started.has(485)) firstLaunch = false;   // 0xb5f30, however the page was opened
   setSetting("textSpeed", settings.textSpeed);
   window.vm = vm;

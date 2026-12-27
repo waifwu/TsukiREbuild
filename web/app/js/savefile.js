@@ -19,6 +19,7 @@
 // the 100% save, the Ciel route save) leaves the list as it is. The file itself is kept too (in the browser's database, `base`), and an Export
 // starts from it, so that what the port keeps no copy of (the choices taken, config fields with no setting, the file's records) comes out as it
 // went in.
+import { nativeSaves } from "./nativeslots.js";
 import { GAME, FILE_NAME, isGameSave, readSystem, writeSystem, carryRoom, clearCarried, readCarried, writeCarried } from "./gamesave.js";
 import { cgLists, musicUnlocked } from "./unlocks.js";
 
@@ -32,7 +33,7 @@ export const KEYS = {
 // Kept by this browser and never part of a save file: the key bindings, the config's voice samples, the first visit made, the touch hint learnt, the
 // language (lang.js), the play time Discord's presence counts (presence.js); and the notes the opening page leaves itself across a reload, after an
 // import or a change of language (session storage). (and, in the Android and desktop apps, the update's notes: update.js)
-export const LOCAL = ["tsuki.keys", "tsuki.pad", "tsuki.voiceSamples", "tsuki.welcomed", "tsuki.touch.hint", "tsuki.lang", "tsuki.english", "tsuki.lang.refused", "tsuki.home.tab", "tsuki.update.seen", "tsuki.update.done", "tsuki.playtime"];
+export const LOCAL = ["tsuki.keys", "tsuki.pad", "tsuki.voiceSamples", "tsuki.welcomed", "tsuki.touch.hint", "tsuki.lang", "tsuki.english", "tsuki.lang.refused", "tsuki.home.tab", "tsuki.update.seen", "tsuki.update.done", "tsuki.playtime", "tsuki.nativeSaving"];
 export const NOTE = "tsuki.home.loaded";
 // The browser's own settings and progress while an imported file (or the 100% save) is loaded: { name: the stored value, or null where there was
 // none }, and under "label" what is loaded, for the page to say. Under "saves", what became of the browser's own saves: nothing there, the list
@@ -260,11 +261,11 @@ const isRecord = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 
 // The saves the browser holds, in the order they are carried: [{ kind, slot, rec }].
 export function ownSaves(storage = globalThis.localStorage) {
-  const list = Object.entries(json(storage, "tsuki.saves", {})).filter(([k, v]) => /^\d+$/.test(k) && Number(k) < LIST_SLOTS && isRecord(v))
+  const list = Object.entries(json(storage, "tsuki.saves", {})).filter(([k, v]) => /^\d+$/.test(k) && Number(k) < LIST_SLOTS && isRecord(v) && !v.native)
     .map(([k, rec]) => ({ kind: KIND.list, slot: Number(k), rec })).sort((a, b) => (b.rec.when || 0) - (a.rec.when || 0));
   const quick = json(storage, "tsuki.quicksave", null), autos = json(storage, "tsuki.autosaves", []);
-  return [...list, ...(isRecord(quick) ? [{ kind: KIND.quick, slot: 0, rec: quick }] : []),
-    ...(Array.isArray(autos) ? autos : []).filter(isRecord).slice(0, AUTO_SLOTS).map((rec, i) => ({ kind: KIND.auto, slot: i, rec }))];
+  return [...list, ...(isRecord(quick) && !quick.native ? [{ kind: KIND.quick, slot: 0, rec: quick }] : []),
+    ...(Array.isArray(autos) ? autos : []).filter((r) => isRecord(r) && !r.native).slice(0, AUTO_SLOTS).map((rec, i) => ({ kind: KIND.auto, slot: i, rec }))];
 }
 
 // Bytes through the browser's own deflate (not in every browser: without it the records go as they are). cap: more than this out is refused, so
@@ -388,10 +389,10 @@ export function cleanSave(rec) {
 // The saves a file carries, each checked: { saves: { slot: record }, autosaves: [record], quick: record or null, count }, or null when it carries
 // none that can be read (the game's own file; one the game has saved since; one made by a later version of the port).
 export async function carriedSaves(file) {
-  const stream = readCarried(file);
-  if (!stream) return null;
+  const stream = readCarried(file), native = nativeSaves(file);   // (the original game's own slots, native: nativeslots.js)
+  if (!stream && !native) return null;
   const out = { saves: {}, autosaves: [], quick: null, count: 0 }, autos = [];
-  for (let at = 0; at + 12 <= stream.length; ) {
+  for (let at = 0; stream && at + 12 <= stream.length; ) {
     const kind = stream[at], slot = stream[at + 1], how = stream[at + 2], n = u32(stream, at + 4), p = u32(stream, at + 8), body = at + 12, end = body + n + p;
     if (end > stream.length || n > LIMIT.record || p > LIMIT.picture) break;   // (not a save: what was read before it stands)
     at = end;
@@ -410,6 +411,14 @@ export async function carriedSaves(file) {
     out.count++;
   }
   out.autosaves = autos.filter(Boolean);
+  // the original game's slots go where the carried saves left a place empty
+  if (native) {
+    const clean = (r) => cleanSave(JSON.parse(JSON.stringify(r)));
+    for (const [slot, r] of Object.entries(native.saves)) { const c = clean(r); if (c && !(slot in out.saves)) { out.saves[slot] = c; out.count++; } }
+    for (const r of native.autosaves) { const c = clean(r); if (c && out.autosaves.length < AUTO_SLOTS) { c.auto = true; out.autosaves.push(c); out.count++; } }
+    if (native.quick && !out.quick) { const c = clean(native.quick); if (c) { out.quick = c; out.count++; } }
+    out.left = native.left;   // [{ slot, why }]: records that could not be made saves
+  }
   return out.count ? out : null;
 }
 

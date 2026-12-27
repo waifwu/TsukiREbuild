@@ -1793,7 +1793,9 @@ export class UI {
       n.textContent = rec.note || "";
       info.append(n);
       // a save made in the other language: its line as this language has it
-      if ((rec.lang || "en") !== LANG && this.vm?.noteIn) this.vm.noteIn(rec).then((t) => { if (n.isConnected) n.textContent = t; });
+      // a slot of the original game keeps no text: its line is read from its script
+      if (rec.native) { if (this.vm?.nativeNote) this.vm.nativeNote(rec).then((t) => { if (n.isConnected) n.textContent = t; }); }
+      else if ((rec.lang || "en") !== LANG && this.vm?.noteIn) this.vm.noteIn(rec).then((t) => { if (n.isConnected) n.textContent = t; });
     };
     // Up / Down step along the list and repeat, wrapping only on a fresh press (0x50fc0 state 2).
     const stepRow = (d) => (e) => {
@@ -1933,6 +1935,7 @@ export class UI {
             localStorage.setItem(this.saveKey, JSON.stringify(next));
             saves[i] = made;   // (only once it is stored: a write that failed leaves the list showing what storage has)
             this.env.savedNow?.();
+            this.env.nativeSave?.(made, i);   // the native twin, best-effort and behind its own flag: the JSON save already stands
           } catch (e) {
             console.warn(e);
             back?.();
